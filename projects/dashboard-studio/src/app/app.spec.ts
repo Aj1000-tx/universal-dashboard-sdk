@@ -1,0 +1,302 @@
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { DashboardRenderer, type DashboardConfig } from 'dashboard-sdk';
+import { vi } from 'vitest';
+import { App } from './app';
+import { DEFAULT_PREVIEW_DATA } from './features/preview/default-preview-data';
+import { StudioEditorStore } from './state/studio-editor.store';
+
+const VALID_CONFIG: DashboardConfig = {
+  schemaVersion: 1,
+  title: 'Imported dashboard',
+  description: 'From JSON',
+  widgets: [
+    { id: 'kpi-1', type: 'statistic-card', title: 'Total', binding: { value: 'summary.value' } },
+    {
+      id: 'bars-1',
+      type: 'bar-chart',
+      title: 'By region',
+      binding: { labels: 'categories.labels', values: 'categories.values' },
+    },
+  ],
+};
+
+describe('Studio App (Checkpoint 3)', () => {
+  let fixture: ReturnType<typeof TestBed.createComponent<App>>;
+  let app: App;
+  let store: StudioEditorStore;
+  let downloadSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(async () => {
+    // jsdom has no canvas implementation; chart.js degrades gracefully when getContext returns null.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => null);
+
+    await TestBed.configureTestingModule({
+      imports: [App],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(App);
+    app = fixture.componentInstance;
+    store = TestBed.inject(StudioEditorStore);
+    downloadSpy = vi.spyOn(app as unknown as { downloadJson: (content: string, name: string) => void }, 'downloadJson').mockImplementation(() => {});
+    fixture.detectChanges();
+  });
+
+  function render(): void {
+    fixture.detectChanges();
+  }
+
+  it('wires DashboardRenderer with the current config and static mock data', () => {
+    expect(store.widgets().length).toBe(0);
+
+    store.addWidget('statistic-card');
+    render();
+
+    const rendererDebug = fixture.debugElement.query(By.directive(DashboardRenderer));
+    expect(rendererDebug).toBeTruthy();
+    const renderer = rendererDebug.componentInstance as DashboardRenderer;
+    expect(renderer.config()).toBe(store.config());
+    expect(renderer.data()).toBe(DEFAULT_PREVIEW_DATA);
+    expect(renderer.filterValues()).toEqual({});
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Using static mock data');
+  });
+
+  it('updates preview and validation diagnostics after edits', () => {
+    expect(app.validation().valid).toBe(true);
+    expect(app.validation().issues.length).toBe(0);
+
+    // Introduce a validation error in the draft config.
+    const broken: DashboardConfig = {
+      schemaVersion: 1,
+      title: 'Broken',
+      widgets: [{ id: 'dup', type: 'statistic-card', title: 'A', binding: { value: 'summary.value' } },
+        { id: 'dup', type: 'statistic-card', title: 'B', binding: { value: 'summary.value' } }],
+    };
+    store.config.set(broken);
+    render();
+
+    expect(app.validation().valid).toBe(false);
+    expect(app.hasErrors()).toBe(true);
+    const codes = app.validation().issues.map((i) => i.code);
+    expect(codes).toContain('DUPLICATE_ID');
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('DUPLICATE_ID');
+    expect(compiled.textContent).toContain('Errors');
+    expect(compiled.textContent).toContain('/widgets/1/id');
+
+    // Clicking an issue navigates to the related widget.
+    const duplicateIssue = app.validation().issues.find((i) => i.code === 'DUPLICATE_ID')!;
+    app.onIssueSelect(duplicateIssue);
+    render();
+    expect(store.selectedWidgetId()).toBe('dup');
+    expect(app.activePanel()).toBe('inspector');
+  });
+
+  it('imports valid JSON and stamps missing schemaVersion', () => {
+    const input = { title: 'Imported dashboard', widgets: VALID_CONFIG.widgets };
+    app.importJsonText(JSON.stringify(input), 'valid.json');
+
+    expect(app.importState().status).toBe('success');
+    expect(store.config().title).toBe('Imported dashboard');
+    expect(store.config().schemaVersion).toBe(1);
+    expect(store.widgets().length).toBe(2);
+    expect(store.selectedWidgetId()).toBe('kpi-1');
+    expect(store.dirty()).toBe(true);
+    expect(app.validation().valid).toBe(true);
+    expect(app.exportJson()).toContain('"schemaVersion": 1');
+  });
+
+  it('handles invalid JSON gracefully without changing the draft', () => {
+    const before = store.config();
+    app.importJsonText('{not json', 'broken.json');
+
+    expect(app.importState().status).toBe('error');
+    expect(app.importState().message).toContain('invalid JSON');
+    expect(store.config()).toBe(before);
+    expect(store.dirty()).toBe(false);
+    expect(store.canUndo()).toBe(false);
+  });
+
+  it('rejects unsupported schema versions without changing the draft', () => {
+    const before = store.config();
+    app.importJsonText(JSON.stringify({ ...VALID_CONFIG, schemaVersion: 99 }), 'future.json');
+
+    expect(app.importState().status).toBe('error');
+    expect(app.importState().issues.map((i) => i.code)).toContain('UNSUPPORTED_SCHEMA_VERSION');
+    expect(store.config()).toBe(before);
+  });
+
+  it('diagnoses unknown properties without silently moving or stripping them', () => {
+    const before = store.config();
+    const input = { ...VALID_CONFIG, mysteryFlag: true };
+    app.importJsonText(JSON.stringify(input), 'unknown.json');
+
+    expect(app.importState().status).toBe('error');
+    expect(app.importState().issues.map((i) => i.code)).toContain('UNKNOWN_PROPERTY');
+    expect(app.importState().message).toContain('diagnose');
+    expect(store.config()).toBe(before);
+    expect('mysteryFlag' in store.config()).toBe(false);
+    expect('extensions' in store.config()).toBe(false);
+  });
+
+  it('keeps undo/redo sensible after a successful import', () => {
+    store.addWidget('statistic-card');
+    const beforeImport = store.config();
+    const beforeCanUndo = store.canUndo();
+
+    app.importJsonText(JSON.stringify(VALID_CONFIG), 'valid.json');
+    expect(store.config().title).toBe('Imported dashboard');
+    expect(store.canUndo()).toBe(true);
+
+    store.undo();
+    expect(store.config()).toEqual(beforeImport);
+    expect(store.canUndo()).toBe(beforeCanUndo);
+    expect(store.canRedo()).toBe(true);
+
+    store.redo();
+    expect(store.config().title).toBe('Imported dashboard');
+    expect(store.config().schemaVersion).toBe(1);
+  });
+
+  it('exports valid JSON with schemaVersion 1 and no preview data', () => {
+    app.importJsonText(JSON.stringify(VALID_CONFIG), 'valid.json');
+    render();
+
+    const validButton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.export-actions .studio-btn-secondary');
+    expect(validButton?.disabled).toBe(false);
+
+    app.exportValidConfig();
+    expect(downloadSpy).toHaveBeenCalledWith(app.exportJson(), 'dashboard-config.json');
+    expect(app.exportNotice()?.toLowerCase()).toContain('exported valid json');
+
+    const parsed = JSON.parse(app.exportJson()) as DashboardConfig;
+    expect(parsed.schemaVersion).toBe(1);
+    expect(parsed).not.toHaveProperty('summary');
+    expect(parsed).not.toHaveProperty('districtMap');
+    expect(JSON.stringify(parsed)).not.toContain('1284');
+  });
+
+  it('blocks valid export when validation errors exist and allows a clearly warned draft download', () => {
+    const invalid: unknown = { schemaVersion: 1, title: '', widgets: [] };
+    store.config.set(invalid as DashboardConfig);
+    render();
+
+    expect(app.hasErrors()).toBe(true);
+    const validButton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.export-actions .studio-btn-secondary');
+    expect(validButton?.disabled).toBe(true);
+
+    app.exportValidConfig();
+    expect(downloadSpy).not.toHaveBeenCalled();
+    expect(app.exportNotice()).toContain('blocked');
+
+    app.exportDraftConfig();
+    expect(downloadSpy).toHaveBeenCalledWith(app.exportJson(), 'dashboard-config.draft.json');
+    expect(app.exportNotice()).toContain('Draft downloaded with');
+    expect(app.exportNotice()).toContain('validation error(s)');
+  });
+
+  it('surfaces credential warnings visibly and allows valid export with warnings', () => {
+    const withCredentialWarning: DashboardConfig = {
+      schemaVersion: 1,
+      title: 'Credential warning',
+      widgets: [],
+      dataSources: [
+        {
+          id: 'source1',
+          request: {
+            url: 'https://example.test/data',
+            method: 'GET',
+            headers: { Authorization: 'Bearer runtime-secret' },
+          },
+        },
+      ],
+    };
+    store.config.set(withCredentialWarning);
+    render();
+
+    expect(app.validation().valid).toBe(true);
+    const warnings = app.validation().issues.filter((i) => i.severity === 'warning');
+    expect(warnings.map((i) => i.code)).toContain('CREDENTIAL_FIELD_FORBIDDEN');
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('CREDENTIAL_FIELD_FORBIDDEN');
+    expect(compiled.textContent).toContain('Warnings');
+
+    app.exportValidConfig();
+    expect(downloadSpy).toHaveBeenCalledWith(app.exportJson(), 'dashboard-config.json');
+    expect(app.exportNotice()).toContain('warning(s)');
+  });
+
+  it('applies visual edits immediately to DashboardRenderer and survives export/import', () => {
+    store.setThemeMode('dark');
+    store.setThemeColor('primary', '#60a5fa');
+    store.updateDashboardLayout({
+      columns: 12,
+      gap: '1.25rem',
+      breakpoints: {
+        small: { minWidth: 0, columns: 1 },
+        large: { minWidth: 1024, columns: 12 },
+      },
+    });
+    const kpi = store.addWidget('statistic-card')!;
+    store.updateWidgetLayout(kpi.id, 'base', { column: 1, row: 1, columnSpan: 6, rowSpan: 2 });
+    store.updateWidgetLayout(kpi.id, 'small', { columnSpan: 1 });
+    render();
+
+    const rendererDebug = fixture.debugElement.query(By.directive(DashboardRenderer));
+    const renderer = rendererDebug.componentInstance as DashboardRenderer;
+    expect(renderer.config()).toBe(store.config());
+    expect(app.validation().valid).toBe(true);
+
+    const exported = app.exportJson();
+    const parsed = JSON.parse(exported);
+    expect(parsed.theme).toEqual({ mode: 'dark', colors: { primary: '#60a5fa' } });
+    expect(parsed.layout.columns).toBe(12);
+    expect(parsed.layout.gap).toBe('1.25rem');
+    expect(parsed.widgets[0]).toMatchObject({
+      layout: {
+        column: 1,
+        row: 1,
+        columnSpan: 6,
+        rowSpan: 2,
+        responsive: { small: { columnSpan: 1 } },
+      },
+    });
+
+    app.importJsonText(exported, 'round-trip.json');
+    render();
+    expect(app.importState().status).toBe('success');
+    expect(store.config()).toEqual(parsed);
+    expect(app.validation().valid).toBe(true);
+    expect((fixture.debugElement.query(By.directive(DashboardRenderer)).componentInstance as DashboardRenderer).config())
+      .toBe(store.config());
+  });
+
+  it('wires inspector theme controls and canvas breakpoint selection through the store with undo', () => {
+    store.addWidget('statistic-card');
+    render();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const darkButton = Array.from(root.querySelectorAll<HTMLButtonElement>('.appearance-body .button-row .choice-btn'))
+      .find((button) => button.textContent?.trim() === 'Dark')!;
+    darkButton.click();
+    render();
+    expect(store.config().theme?.mode).toBe('dark');
+    expect(store.canUndo()).toBe(true);
+
+    const mobileButton = Array.from(root.querySelectorAll<HTMLButtonElement>('.breakpoint-btn'))
+      .find((button) => button.textContent?.trim() === 'Mobile')!;
+    mobileButton.click();
+    render();
+    expect(store.previewBreakpoint()).toBe('small');
+    expect(root.querySelector<HTMLElement>('.preview-surface')?.style.maxWidth).toBe('375px');
+
+    store.undo();
+    render();
+    expect(store.config().theme?.mode).toBeUndefined();
+    expect(store.previewBreakpoint()).toBe('small');
+  });
+});

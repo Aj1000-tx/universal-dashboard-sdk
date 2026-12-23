@@ -1,0 +1,15 @@
+/* Studio app tsconfig. Maps dashboard-sdk to the library public API (not internals). */
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../out-tsc/dashboard-studio",
+    "types": [],
+    "baseUrl": "../../",
+    "ignoreDeprecations": "6.0",
+    "paths": {
+      "dashboard-sdk": ["projects/dashboard-sdk/src/public-api.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts"]
+}

@@ -1,0 +1,47 @@
+<div class="layout-editor">
+  <div class="target-row">
+    <span class="field-label">Edit placement for</span>
+    <div class="target-buttons" role="group" aria-label="Widget layout target">
+      <button type="button" class="choice-btn" [class.active]="target() === 'base'" (click)="setTarget('base')">Base</button>
+      @for (breakpoint of breakpointKeys; track breakpoint) {
+        <button type="button" class="choice-btn" [class.active]="target() === breakpoint" (click)="setTarget(breakpoint)">{{ breakpoint }}</button>
+      }
+    </div>
+  </div>
+
+  <p class="field-hint">
+    @if (target() === 'base') {
+      Base placement applies at every width unless overridden by a responsive breakpoint.
+    } @else {
+      Values set {{ target() }} overrides; blank fields inherit the base placement or stay automatic.
+    }
+  </p>
+
+  <div class="field-grid">
+    @for (field of fields; track field.key) {
+      <label class="field">
+        <span class="field-label">{{ field.label }}</span>
+        <input
+          type="number"
+          min="1"
+          step="1"
+          class="field-input"
+          [attr.aria-label]="field.label"
+          [placeholder]="inheritedValue(field.key) !== null ? 'Inherited: ' + inheritedValue(field.key) : 'Auto'"
+          [value]="drafts()[field.key]"
+          (change)="onFieldCommit(field.key, $any($event.target).value)"
+          (keydown.enter)="onFieldCommit(field.key, $any($event.target).value)"
+        />
+        <span class="field-hint">{{ field.hint }}</span>
+      </label>
+    }
+  </div>
+
+  <button type="button" class="text-btn" [disabled]="!hasOverride()" (click)="clearTarget()">
+    {{ target() === 'base' ? 'Clear base placement' : 'Clear ' + target() + ' override' }}
+  </button>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+</div>

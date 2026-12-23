@@ -35,6 +35,12 @@
     },
     {
       "path": "./projects/dashboard-sdk/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/dashboard-studio/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/dashboard-studio/tsconfig.spec.json"
     }
   ]
 }

@@ -1,0 +1,65 @@
+<div class="panel-body">
+  @if (widgets().length === 0) {
+    <div class="empty-state">
+      <p class="empty-title">No widgets yet</p>
+      <p class="empty-text">Choose a widget type from the palette to add it to the dashboard draft.</p>
+    </div>
+  } @else {
+    <p class="panel-help">Select a widget to edit its properties. Reorder, duplicate, or remove using the actions.</p>
+    <div class="widget-list" aria-label="Dashboard widgets">
+      @for (widget of widgets(); track trackById($index, widget); let i = $index) {
+        <article class="widget-card" [class.selected]="isSelected(widget.id)" (click)="select.emit(widget.id)">
+          <div class="widget-card-main">
+            <div class="widget-card-title-row">
+              <span class="widget-type">{{ widget.type }}</span>
+              @if (widget.visible === false) {
+                <span class="widget-badge">hidden</span>
+              }
+            </div>
+            <h3 class="widget-title">{{ widget.title || '(untitled widget)' }}</h3>
+            <p class="widget-id">ID: <code>{{ widget.id }}</code></p>
+          </div>
+          <div class="widget-actions" aria-label="Widget actions">
+            <button type="button" class="action-btn" (click)="moveUp.emit(widget.id); $event.stopPropagation()" [disabled]="i === 0" aria-label="Move up">Up</button>
+            <button type="button" class="action-btn" (click)="moveDown.emit(widget.id); $event.stopPropagation()" [disabled]="i === widgets().length - 1" aria-label="Move down">Down</button>
+            <button type="button" class="action-btn" (click)="duplicate.emit(widget.id); $event.stopPropagation()" aria-label="Duplicate">Duplicate</button>
+            <button type="button" class="action-btn danger" (click)="remove.emit(widget.id); $event.stopPropagation()" aria-label="Remove">Remove</button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  <section class="preview-section" aria-labelledby="preview-heading">
+    <div class="preview-header">
+      <div class="preview-title-block">
+        <h3 id="preview-heading">Live preview</h3>
+        <p class="preview-note">Using static mock data (no backend/API calls). Data shown here is not exported.</p>
+      </div>
+      <div class="breakpoint-controls" role="group" aria-label="Preview breakpoint">
+        @for (option of breakpointOptions; track option.id) {
+          <button
+            type="button"
+            class="breakpoint-btn"
+            [class.active]="previewBreakpoint() === option.id"
+            [attr.aria-pressed]="previewBreakpoint() === option.id"
+            [attr.title]="option.width === null ? 'Fill available width' : option.width + ' px frame'"
+            (click)="previewBreakpointChange.emit(option.id)"
+          >{{ option.label }}</button>
+        }
+      </div>
+    </div>
+    <div
+      class="preview-surface"
+      [class.constrained]="previewWidth() !== null"
+      [style.max-width.px]="previewWidth()"
+    >
+      <uds-dashboard-renderer
+        [config]="config()"
+        [data]="previewData()"
+        [filterValues]="filterValues()"
+        (filterValuesChange)="filterValuesChange.emit($event)"
+      />
+    </div>
+  </section>
+</div>

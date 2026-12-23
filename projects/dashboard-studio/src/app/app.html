@@ -1,0 +1,112 @@
+<div class="studio-shell">
+  <header class="studio-toolbar">
+    <div class="studio-brand">
+      <p class="studio-eyebrow">Universal Dashboard SDK</p>
+      <h1 class="studio-title">Dashboard Studio</h1>
+      <p class="studio-subtitle">{{ store.config().title }} · schema v{{ store.config().schemaVersion ?? 1 }}{{ store.dirty() ? ' · unsaved draft' : '' }}</p>
+    </div>
+
+    <div class="studio-toolbar-actions">
+      <button type="button" class="studio-btn studio-btn-secondary" (click)="onNewDashboard()">New</button>
+      <button type="button" class="studio-btn" (click)="store.undo()" [disabled]="!store.canUndo()">Undo</button>
+      <button type="button" class="studio-btn" (click)="store.redo()" [disabled]="!store.canRedo()">Redo</button>
+      <label class="studio-btn studio-file-btn" title="Import DashboardConfig JSON (diagnose only)">
+        Import JSON
+        <input type="file" accept="application/json,.json" class="sr-only" (change)="onImportFileSelected($event)" />
+      </label>
+      <button type="button" class="studio-btn" (click)="validateNow()">Validate</button>
+      <button type="button" class="studio-btn" (click)="setActivePanel('canvas')">Preview</button>
+      <button type="button" class="studio-btn" (click)="setActivePanel('inspector')" title="Export, copy and draft download tools">Export JSON</button>
+      <span class="studio-status" [class.studio-status-ok]="validation().valid" [class.studio-status-error]="!validation().valid">
+        {{ validation().valid ? 'Valid config' : hasErrors() ? 'Validation errors' : 'Warnings only' }}
+      </span>
+    </div>
+  </header>
+
+  @if (importState().status !== 'idle') {
+    <div class="notice-bar" [class.notice-error]="importState().status === 'error'" [class.notice-success]="importState().status === 'success'" role="status">
+      {{ importState().message }}
+    </div>
+  }
+
+  @if (exportNotice(); as notice) {
+    <div class="notice-bar notice-warning" role="status">{{ notice }}</div>
+  }
+
+  <nav class="studio-panel-tabs" aria-label="Studio panels">
+    <button type="button" class="studio-tab" [class.active]="activePanel() === 'palette'" (click)="setActivePanel('palette')">Palette</button>
+    <button type="button" class="studio-tab" [class.active]="activePanel() === 'canvas'" (click)="setActivePanel('canvas')">Canvas / Preview</button>
+    <button type="button" class="studio-tab" [class.active]="activePanel() === 'inspector'" (click)="setActivePanel('inspector')">Inspector / Export</button>
+  </nav>
+
+  <main class="studio-workspace">
+    <section class="studio-panel studio-palette" [class.mobile-active]="activePanel() === 'palette'" aria-labelledby="palette-heading">
+      <div class="panel-header">
+        <h2 id="palette-heading">Widget palette</h2>
+        <p>Add widgets to the dashboard.</p>
+      </div>
+      <studio-palette-panel (add)="onAddWidget($event)" />
+    </section>
+
+    <section class="studio-panel studio-canvas" [class.mobile-active]="activePanel() === 'canvas'" aria-labelledby="canvas-heading">
+      <div class="panel-header">
+        <h2 id="canvas-heading">Canvas / preview</h2>
+        <p>Selected: {{ selectedTitle() }} · static mock data</p>
+      </div>
+      <studio-canvas-panel
+        [widgets]="store.widgets()"
+        [selectedWidgetId]="store.selectedWidgetId()"
+        [config]="store.config()"
+        [previewData]="previewData"
+        [filterValues]="store.previewFilterValues()"
+        [previewBreakpoint]="store.previewBreakpoint()"
+        (select)="store.selectWidget($event)"
+        (remove)="store.removeWidget($event)"
+        (duplicate)="store.duplicateWidget($event)"
+        (moveUp)="store.moveWidgetUp($event)"
+        (moveDown)="store.moveWidgetDown($event)"
+        (filterValuesChange)="store.setPreviewFilterValues($event)"
+        (previewBreakpointChange)="onPreviewBreakpointChange($event)"
+      />
+    </section>
+
+    <section class="studio-panel studio-inspector" [class.mobile-active]="activePanel() === 'inspector'" aria-labelledby="inspector-heading">
+      <div class="panel-header">
+        <h2 id="inspector-heading">Properties inspector</h2>
+        <p>Edit dashboard and widget properties, export JSON, and review diagnostics.</p>
+      </div>
+      <studio-inspector-panel
+        [dashboardTitle]="store.config().title"
+        [theme]="store.config().theme"
+        [layout]="store.config().layout"
+        [selectedWidget]="store.selectedWidget()"
+        [idError]="inspectorError()"
+        (dashboardTitleChange)="onDashboardTitleChange($event)"
+        (patch)="onWidgetPatch($event)"
+        (themeModeChange)="onThemeModeChange($event)"
+        (themeColorChange)="onThemeColorChange($event)"
+        (themeColorsReset)="onThemeColorsReset()"
+        (layoutChange)="onLayoutChange($event)"
+        (widgetLayoutChange)="onWidgetLayoutChange($event)"
+        (widgetColorChange)="onWidgetColorChange($event)"
+      />
+
+      <section class="export-section" aria-labelledby="export-heading">
+        <h3 id="export-heading">JSON export</h3>
+        <p class="export-help">Valid export requires no errors. Draft download is always available with a warning and is not guaranteed to be accepted by strict consumers. Mock preview data and secrets are never included.</p>
+        <div class="export-actions">
+          <button type="button" class="studio-btn studio-btn-secondary" (click)="exportValidConfig()" [disabled]="hasErrors()">Export valid JSON</button>
+          <button type="button" class="studio-btn" (click)="exportDraftConfig()">Download draft (warning)</button>
+          <button type="button" class="studio-btn" (click)="copyJson()">Copy JSON</button>
+        </div>
+        <textarea class="json-preview" readonly [value]="exportJson()" rows="6" aria-label="DashboardConfig JSON preview"></textarea>
+      </section>
+
+      <studio-diagnostics-panel title="Validation diagnostics" [issues]="validation().issues" (selectIssue)="onIssueSelect($event)" />
+
+      @if (importState().issues.length > 0) {
+        <studio-diagnostics-panel title="Last import issues" [issues]="importState().issues" (selectIssue)="onIssueSelect($event)" />
+      }
+    </section>
+  </main>
+</div>

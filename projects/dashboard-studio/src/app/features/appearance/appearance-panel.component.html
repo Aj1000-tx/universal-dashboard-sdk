@@ -1,0 +1,132 @@
+<div class="appearance-body">
+  <section class="section">
+    <h4 class="section-title">Theme mode</h4>
+    <div class="button-row" role="group" aria-label="Theme mode">
+      @for (mode of ['light', 'dark']; track mode) {
+        <button
+          type="button"
+          class="choice-btn"
+          [class.active]="activeMode() === mode"
+          [attr.aria-pressed]="activeMode() === mode"
+          (click)="themeModeChange.emit($any(mode))"
+        >{{ mode === 'light' ? 'Light' : 'Dark' }}</button>
+      }
+    </div>
+    <p class="field-hint">Mode uses SDK default token values unless overridden below.</p>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <h4 class="section-title">Theme colors</h4>
+      <button type="button" class="text-btn" (click)="themeColorsReset.emit()">Reset tokens</button>
+    </div>
+    @for (key of colorKeys; track key) {
+      <div class="color-row">
+        <div class="color-row-head">
+          <span class="field-label">{{ colorLabels[key] }}</span>
+          @if (colorValue(key) && !isHexColor(colorValue(key))) {
+            <span class="token-badge" title="Non-HEX CSS color from imported config">CSS color</span>
+          }
+        </div>
+        <div class="color-inputs">
+          <input
+            type="color"
+            class="color-swatch"
+            [attr.aria-label]="colorLabels[key] + ' color picker'"
+            [value]="colorPickerValue(key)"
+            (change)="onColorPickerInput(key, $any($event.target).value)"
+          />
+          <input
+            type="text"
+            class="field-input"
+            [attr.aria-label]="colorLabels[key] + ' color value'"
+            [value]="colorValue(key)"
+            placeholder="SDK default"
+            (change)="onColorTextCommit(key, $any($event.target).value)"
+            (keydown.enter)="onColorTextCommit(key, $any($event.target).value)"
+          />
+          <button
+            type="button"
+            class="text-btn"
+            [disabled]="!colorValue(key)"
+            [attr.aria-label]="'Clear ' + colorLabels[key]"
+            (click)="onClearColor(key)"
+          >Clear</button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="section">
+    <h4 class="section-title">Grid layout</h4>
+    <div class="field-grid">
+      <label class="field">
+        <span class="field-label">Columns</span>
+        <input
+          type="number"
+          min="1"
+          step="1"
+          class="field-input"
+          [value]="draftColumns()"
+          placeholder="Auto"
+          (change)="onColumnsCommit($any($event.target).value)"
+        />
+      </label>
+      <label class="field">
+        <span class="field-label">Gap (CSS)</span>
+        <input
+          type="text"
+          class="field-input"
+          [value]="draftGap()"
+          placeholder="1rem"
+          (change)="onGapCommit($any($event.target).value)"
+          (keydown.enter)="onGapCommit($any($event.target).value)"
+        />
+      </label>
+    </div>
+
+    <h5 class="sub-title">Breakpoints (container width)</h5>
+    @for (breakpoint of breakpointKeys; track breakpoint) {
+      <div class="breakpoint-row">
+        <label class="checkbox-field">
+          <input
+            type="checkbox"
+            [checked]="breakpointDrafts()[breakpoint].enabled"
+            (change)="onBreakpointToggle(breakpoint, $any($event.target).checked)"
+          />
+          <span class="field-label breakpoint-name">{{ breakpoint }}</span>
+        </label>
+        @if (breakpointDrafts()[breakpoint].enabled) {
+          <div class="breakpoint-inputs">
+            <label class="field compact">
+              <span class="field-hint">Min width (px)</span>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                class="field-input"
+                [value]="breakpointDrafts()[breakpoint].minWidth"
+                (input)="onBreakpointDraftChange(breakpoint, 'minWidth', $any($event.target).value)"
+              />
+            </label>
+            <label class="field compact">
+              <span class="field-hint">Columns</span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                class="field-input"
+                [value]="breakpointDrafts()[breakpoint].columns"
+                (input)="onBreakpointDraftChange(breakpoint, 'columns', $any($event.target).value)"
+              />
+            </label>
+            <button type="button" class="apply-btn" (click)="applyBreakpoint(breakpoint)">Apply</button>
+          </div>
+        }
+      </div>
+    }
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  </section>
+</div>

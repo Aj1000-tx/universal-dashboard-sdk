@@ -1,0 +1,23 @@
+.diagnostics { padding: 0.75rem 1rem; }
+.diagnostics-header { display: flex; gap: 0.75rem; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.diagnostics-title { margin: 0; font-size: 0.85rem; color: #243b53; }
+.diagnostics-summary { margin: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; font-size: 0.74rem; }
+.count { padding: 0.15rem 0.45rem; border-radius: 999px; background: #eef2f7; color: #52667f; }
+.count.error { background: #fdebec; color: #a12a2a; }
+.count.warning { background: #fff7e6; color: #8a5a00; }
+.count.info { background: #edf4ff; color: #245b9e; }
+.empty { margin: 0; font-size: 0.82rem; color: #62758a; }
+.group { margin-bottom: 0.75rem; }
+.group-title { margin: 0 0 0.4rem; font-size: 0.75rem; color: #52667f; text-transform: uppercase; letter-spacing: 0.04em; }
+.issue-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.issue { width: 100%; text-align: left; border: 1px solid #dbe5f0; background: #fff; border-radius: 8px; padding: 0.6rem 0.7rem; font: inherit; cursor: pointer; }
+.issue:hover { background: #f8fafc; border-color: #bfd2e7; }
+.issue-top { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.25rem; }
+.badge { font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 999px; text-transform: uppercase; font-weight: 700; }
+.badge.error { background: #fdebec; color: #a12a2a; }
+.badge.warning { background: #fff7e6; color: #8a5a00; }
+.badge.info { background: #edf4ff; color: #245b9e; }
+.code, .path { font-size: 0.72rem; }
+.code { color: #334e68; }
+.path { color: #6a7d91; }
+.message { display: block; font-size: 0.8rem; color: #34495f; line-height: 1.4; }

@@ -1,0 +1,61 @@
+<div class="panel-body">
+  <section class="section">
+    <h3 class="section-title">Dashboard</h3>
+    <label class="field">
+      <span class="field-label">Title</span>
+      <input class="field-input" type="text" [value]="draftDashboardTitle()" (input)="onDashboardTitleInput($any($event.target).value)" (blur)="commitDashboardTitle()" (keydown.enter)="commitDashboardTitle()" />
+      <span class="field-hint">Applied on blur/Enter.</span>
+    </label>
+  </section>
+
+  <section class="section">
+    <h3 class="section-title">Appearance &amp; layout</h3>
+    <studio-appearance-panel
+      [theme]="theme()"
+      [layout]="layout()"
+      (themeModeChange)="themeModeChange.emit($event)"
+      (themeColorChange)="themeColorChange.emit($event)"
+      (themeColorsReset)="themeColorsReset.emit()"
+      (layoutChange)="layoutChange.emit($event)"
+    />
+  </section>
+
+  <section class="section">
+    <h3 class="section-title">Selected widget</h3>
+    @if (!selectedWidget()) {
+      <p class="empty">No widget selected. Add or select a widget on the canvas.</p>
+    } @else {
+      <p class="meta">Type: <code>{{ selectedWidget()!.type }}</code></p>
+
+      <label class="field">
+        <span class="field-label">Widget title</span>
+        <input class="field-input" type="text" [value]="draftTitle()" (input)="onTitleInput($any($event.target).value)" (blur)="commitTitle()" (keydown.enter)="commitTitle()" />
+        <span class="field-hint">Applied on blur/Enter to avoid history noise.</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Widget ID</span>
+        <input class="field-input" type="text" [value]="draftId()" (input)="onIdInput($any($event.target).value)" (blur)="commitId()" (keydown.enter)="commitId()" />
+        <span class="field-hint">Must be unique and non-empty.</span>
+      </label>
+      @if (idError()) {
+        <p class="error" role="alert">{{ idError() }}</p>
+      }
+
+      <label class="field checkbox-field">
+        <input type="checkbox" [checked]="draftVisible()" (change)="onVisibleChange($any($event.target).checked)" />
+        <span class="field-label">Visible</span>
+      </label>
+
+      <studio-widget-layout-editor
+        [widget]="selectedWidget()!"
+        (layoutChange)="widgetLayoutChange.emit($event)"
+      />
+
+      <studio-widget-color-editor
+        [widget]="selectedWidget()!"
+        (colorChange)="widgetColorChange.emit($event)"
+      />
+    }
+  </section>
+</div>

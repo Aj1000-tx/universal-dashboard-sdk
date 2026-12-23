@@ -1,0 +1,47 @@
+.panel-body {
+  padding: 0.9rem;
+  overflow: auto;
+  flex: 1;
+}
+
+.panel-help {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: #62758a;
+  line-height: 1.45;
+}
+
+.palette-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.palette-item {
+  text-align: left;
+  border: 1px solid #d7e2ee;
+  background: #fbfcfe;
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.palette-item:hover {
+  background: #f1f6fc;
+  border-color: #b9cde3;
+}
+
+.palette-item-label {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #1f3f61;
+}
+
+.palette-item-desc {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  color: #66798e;
+}

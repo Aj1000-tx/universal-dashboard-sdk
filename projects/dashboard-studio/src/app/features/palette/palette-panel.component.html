@@ -1,0 +1,11 @@
+<div class="panel-body">
+  <p class="panel-help">Add a widget. Defaults are type-correct and editable in the inspector.</p>
+  <div class="palette-items">
+    @for (item of items; track item.type) {
+      <button type="button" class="palette-item" (click)="addWidget(item.type)">
+        <span class="palette-item-label">{{ item.label }}</span>
+        <span class="palette-item-desc">{{ item.description }}</span>
+      </button>
+    }
+  </div>
+</div>

@@ -1,0 +1,41 @@
+<div class="color-editor">
+  @if (fields().length === 0) {
+    <p class="field-hint">This widget type has no SDK color properties.</p>
+  } @else {
+    <h4 class="sub-title">Widget colors</h4>
+    @for (field of fields(); track field.key) {
+      <div class="color-row">
+        <span class="field-label">{{ field.label }}</span>
+        <div class="color-inputs">
+          <input
+            type="color"
+            class="color-swatch"
+            [attr.aria-label]="field.label + ' picker'"
+            [value]="fieldPickerValue(field)"
+            (change)="onPickerInput(field, $any($event.target).value)"
+          />
+          <input
+            type="text"
+            class="field-input"
+            [attr.aria-label]="field.label"
+            [value]="fieldValue(field)"
+            placeholder="SDK default"
+            (change)="onTextCommit(field, $any($event.target).value)"
+            (keydown.enter)="onTextCommit(field, $any($event.target).value)"
+          />
+          <button
+            type="button"
+            class="text-btn"
+            [disabled]="!fieldValue(field)"
+            [attr.aria-label]="'Clear ' + field.label"
+            (click)="onClear(field)"
+          >Clear</button>
+        </div>
+      </div>
+    }
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    <p class="field-hint">Colors are saved in DashboardConfig and rendered by the SDK. Scatter/radar dataset colors come from DashboardData.</p>
+  }
+</div>

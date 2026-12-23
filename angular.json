@@ -114,6 +114,72 @@
           }
         }
       }
+    },
+    "dashboard-studio": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "projects/dashboard-studio",
+      "sourceRoot": "projects/dashboard-studio/src",
+      "prefix": "studio",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/dashboard-studio/src/main.ts",
+            "tsConfig": "projects/dashboard-studio/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/dashboard-studio/public"
+              }
+            ],
+            "styles": [
+              "projects/dashboard-studio/src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "8kB",
+                  "maximumError": "16kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "dashboard-studio:build:production"
+            },
+            "development": {
+              "buildTarget": "dashboard-studio:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/dashboard-studio/tsconfig.spec.json"
+          }
+        }
+      }
     }
   }
 }

@@ -1,0 +1,36 @@
+<div class="diagnostics">
+  <div class="diagnostics-header">
+    <h3 class="diagnostics-title">{{ title() }}</h3>
+    <p class="diagnostics-summary">
+      <span class="count error">{{ errors().length }} error(s)</span>
+      <span class="count warning">{{ warnings().length }} warning(s)</span>
+      <span class="count info">{{ infos().length }} info</span>
+    </p>
+  </div>
+
+  @if (issues().length === 0) {
+    <p class="empty">No issues reported.</p>
+  } @else {
+    @for (group of groups(); track group.severity) {
+      @if (group.items.length > 0) {
+        <section class="group">
+          <h4 class="group-title">{{ group.label }}</h4>
+          <ul class="issue-list">
+            @for (issue of group.items; track issue.path + '::' + issue.code + '::' + issue.message) {
+              <li>
+                <button type="button" class="issue" (click)="onSelect(issue)">
+                  <span class="issue-top">
+                    <span class="badge" [class.error]="issue.severity === 'error'" [class.warning]="issue.severity === 'warning'" [class.info]="issue.severity === 'info'">{{ issue.severity }}</span>
+                    <code class="code">{{ issue.code }}</code>
+                    <code class="path">{{ issue.path || '/' }}</code>
+                  </span>
+                  <span class="message">{{ issue.message }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+</div>
