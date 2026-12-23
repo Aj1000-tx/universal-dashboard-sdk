@@ -422,3 +422,49 @@ Individual widgets may also specify `layout` placement (`column`, `row`, `column
 - **Widget binding errors or empty charts:** check each binding path and ensure the data types match the widget; chart labels and values must align.
 - **District map is empty:** supply compatible GeoJSON from the host and map values using the configured district ID property.
 - **Loading and request errors:** the host owns loading, error, and retry UI around `DashboardDataService.load()`.
+
+## Versioned DashboardConfig contract (v1)
+
+`DashboardConfig` has an optional `schemaVersion?: 1` (`DASHBOARD_CONFIG_SCHEMA_VERSION = 1`). **Omission means version 1**, so all existing unversioned configs remain valid without changes. v1 allows additive optional fields only; breaking changes require an explicit future version and a migration path.
+
+### Strict properties and namespaced `extensions`
+
+Known properties are strict: unknown keys (for example `schemaVersoin` or `barColour`) are rejected rather than silently ignored. Intentional custom metadata belongs in the optional `extensions?: Record<string, DashboardJsonValue>` bag on `DashboardConfig` and on every widget:
+
+```ts
+const config: DashboardConfig = {
+  schemaVersion: 1,
+  title: 'My dashboard',
+  widgets: [
+    {
+      id: 'total',
+      type: 'statistic-card',
+      title: 'Total',
+      binding: { value: 'summary.total' },
+      extensions: { 'com.example.studio': { pinned: true } },
+    },
+  ],
+  extensions: { 'com.example.studio': { canvasZoom: 1 } },
+};
+```
+
+- Use vendor-namespaced keys (e.g. `"com.example.studio"`).
+- Extensions are **opaque JSON**: ignored by the renderer and data services, never executed, and never merged into `request.url`, `request.headers`, `request.body`, or `filterBindings`.
+- **v1 limits:** maximum nesting depth **8** (`DASHBOARD_CONFIG_EXTENSION_MAX_DEPTH`) and maximum serialized size **64 KB / 65,536 UTF-8 bytes** (`DASHBOARD_CONFIG_EXTENSION_MAX_SERIALIZED_BYTES`) per extension bag (root and each widget bag counted independently). These limits are documented contract constants; runtime and Backend enforcement is planned for a later stage.
+- Legacy unknown properties are never silently modified, discarded, moved, or stripped; future migration returns clear diagnostics and requires explicit opt-in to move or strip them.
+
+### Standalone contract artifacts for Studio and Platform Backend
+
+The SDK library build copies three standalone files into `dist/dashboard-sdk/schema/`:
+
+- `dashboard-config.schema.json` — self-contained JSON Schema draft 2020-12 (URN `$id: urn:universal-dashboard-sdk:dashboard-config:v1`, all `$defs` inline, local `$ref`s only).
+- `dashboard-config.fixtures.json` — language-neutral valid/invalid vectors for parity tests.
+- `dashboard-config.rules.md` — cross-field rules JSON Schema cannot express, extension limits, and safe-migration requirements.
+
+The future Platform Backend can consume these files directly with any draft-2020-12 validator (e.g. Python `jsonschema`) **without installing `dashboard-sdk` or any `@angular/*` peer**. Studio imports the TypeScript types from `dashboard-sdk`.
+
+### Security boundary
+
+Saved `DashboardConfig` must not contain credentials or customer authentication data. Any credential checks are **defense-in-depth only**, not a complete security boundary: the SDK has no authentication or authorization capability. The Platform Backend enforces authN/authZ, tenant isolation, secret scanning, and audit logging; customer apps attach credentials at runtime via an `HttpInterceptor` or backend proxy. `DashboardDataService.load()` continues to accept host-composed runtime headers.
+
+Runtime `validateDashboardConfig()` and `migrateDashboardConfig()` are intentionally deferred to a later stage; this release adds the contract types, canonical schema, standalone artifacts, and focused tests only.

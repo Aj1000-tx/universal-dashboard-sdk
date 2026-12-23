@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { DashboardConfig, DashboardData, DashboardWidget } from './dashboard-config';
+import {
+  DASHBOARD_CONFIG_EXTENSION_MAX_DEPTH,
+  DASHBOARD_CONFIG_EXTENSION_MAX_SERIALIZED_BYTES,
+  DASHBOARD_CONFIG_SCHEMA_VERSION,
+  type DashboardConfig,
+  type DashboardData,
+  type DashboardWidget,
+} from './dashboard-config';
 
 const widgetConfigurations: DashboardWidget[] = [
   {
@@ -282,5 +289,59 @@ describe('DashboardConfig types', () => {
     expect(JSON.parse(JSON.stringify(configWithFilterBindings))).toEqual(
       configWithFilterBindings,
     );
+  });
+});
+
+describe('DashboardConfig v1 contract', () => {
+  it('exposes the documented v1 contract constants', () => {
+    expect(DASHBOARD_CONFIG_SCHEMA_VERSION).toBe(1);
+    expect(DASHBOARD_CONFIG_EXTENSION_MAX_DEPTH).toBe(8);
+    expect(DASHBOARD_CONFIG_EXTENSION_MAX_SERIALIZED_BYTES).toBe(65536);
+  });
+
+  it('serializes schemaVersion and namespaced root/widget extensions', () => {
+    const config: DashboardConfig = {
+      schemaVersion: DASHBOARD_CONFIG_SCHEMA_VERSION,
+      title: 'Versioned dashboard',
+      widgets: [
+        {
+          id: 'stat',
+          type: 'statistic-card',
+          title: 'Total',
+          binding: { value: 'summary.total' },
+          extensions: {
+            'com.example.studio': {
+              pinned: true,
+              nested: { labels: ['a', 'b'], metadata: { source: 'editor' } },
+            },
+          },
+        },
+      ],
+      extensions: {
+        'com.example.studio': { canvasZoom: 1, grid: { snap: true } },
+        'com.example.vendor': null,
+      },
+    };
+
+    expect(JSON.parse(JSON.stringify(config))).toEqual(config);
+  });
+
+  it('keeps unversioned configs assignable without schemaVersion or extensions', () => {
+    const legacy: DashboardConfig = {
+      title: 'Legacy dashboard',
+      widgets: [
+        {
+          id: 'stat',
+          type: 'statistic-card',
+          title: 'Total',
+          binding: { value: 'summary.total' },
+        },
+      ],
+    };
+
+    expect(legacy.schemaVersion).toBeUndefined();
+    expect(legacy.extensions).toBeUndefined();
+    expect(legacy.widgets[0].extensions).toBeUndefined();
+    expect(JSON.parse(JSON.stringify(legacy))).toEqual(legacy);
   });
 });

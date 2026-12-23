@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "description": "Language-neutral DashboardConfig v1 validation vectors shared by the SDK, Dashboard Studio, and the Platform Backend. Structural checks belong in dashboard-config.schema.json; cross-field rules, extension limits, and safe migration requirements are documented in dashboard-config.rules.md.",
+  "valid": [
+    {
+      "name": "legacy-unversioned-minimal",
+      "config": {
+        "title": "Legacy Minimal",
+        "widgets": [
+          {
+            "id": "total-licenses",
+            "type": "statistic-card",
+            "title": "Total Licenses",
+            "binding": { "value": "summary.totalLicenses" }
+          }
+        ]
+      }
+    },
+    {
+      "name": "versioned-with-extensions-and-inherited-widget-properties",
+      "config": {
+        "schemaVersion": 1,
+        "title": "Versioned Dashboard",
+        "description": "Uses v1 contract fields and namespaced opaque extensions.",
+        "theme": {
+          "mode": "light",
+          "colors": { "primary": "#0a5ad8", "error": "#c62828" }
+        },
+        "layout": {
+          "columns": 4,
+          "gap": "1rem",
+          "breakpoints": {
+            "small": { "minWidth": 0, "columns": 1 },
+            "medium": { "minWidth": 600, "columns": 2 }
+          }
+        },
+        "filters": [
+          {
+            "key": "districtId",
+            "label": "District",
+            "type": "dropdown",
+            "options": [{ "label": "All", "value": "all" }],
+            "placeholder": "Select district"
+          },
+          { "key": "period", "label": "Period", "type": "date-range" }
+        ],
+        "widgets": [
+          {
+            "id": "widget-with-extensions",
+            "type": "bar-chart",
+            "title": "Licenses by District",
+            "visible": true,
+            "layout": {
+              "column": 1,
+              "row": 1,
+              "columnSpan": 2,
+              "responsive": { "small": { "columnSpan": 1 } }
+            },
+            "barColors": ["#0a5ad8", "#22a06b"],
+            "selection": { "filterKey": "districtId", "valueField": "id", "labelField": "name" },
+            "binding": { "labels": "districts.name", "values": "districts.totalLicenses" },
+            "extensions": {
+              "com.example.studio": { "pinned": true, "notes": ["visible in editor only"] },
+              "com.example.vendor": { "version": 2 }
+            }
+          }
+        ],
+        "dataSources": [
+          {
+            "id": "licenses",
+            "request": {
+              "url": "https://api.example.com/licenses",
+              "method": "POST",
+              "body": { "includeArchived": false },
+              "responsePath": "result"
+            },
+            "filterBindings": [
+              { "filterKey": "districtId", "target": "query", "paramName": "district" },
+              { "filterKey": "period", "filterField": "startDate", "target": "body", "paramName": "range.start" }
+            ]
+          }
+        ],
+        "dataMappings": [
+          { "targetPath": "districts", "sourceId": "licenses", "sourcePath": "items" }
+        ],
+        "extensions": {
+          "com.example.studio": { "canvasZoom": 1, "grid": { "snap": true } }
+        }
+      }
+    },
+    {
+      "name": "all-thirteen-widget-types",
+      "config": {
+        "schemaVersion": 1,
+        "title": "All Widget Types",
+        "widgets": [
+          {
+            "id": "w-statistic",
+            "type": "statistic-card",
+            "title": "Statistic",
+            "subtitle": "Subtitle",
+            "binding": { "value": "summary.total" }
+          },
+          {
+            "id": "w-bar",
+            "type": "bar-chart",
+            "title": "Bar",
+            "barColors": "#0a5ad8",
+            "selection": { "filterKey": "districtId" },
+            "binding": { "labels": "series.labels", "values": "series.values" }
+          },
+          {
+            "id": "w-horizontal-bar",
+            "type": "horizontal-bar-chart",
+            "title": "Horizontal Bar",
+            "barColors": ["#0a5ad8"],
+            "binding": { "labels": "series.labels", "values": "series.values" }
+          },
+          {
+            "id": "w-area",
+            "type": "area-chart",
+            "title": "Area",
+            "lineColor": "#0a5ad8",
+            "fillColor": "rgba(10, 90, 216, 0.2)",
+            "binding": { "labels": "series.labels", "values": "series.values" }
+          },
+          {
+            "id": "w-line",
+            "type": "line-chart",
+            "title": "Line",
+            "lineColor": "#0a5ad8",
+            "binding": { "labels": "series.labels", "values": "series.values" }
+          },
+          {
+            "id": "w-pie",
+            "type": "pie-chart",
+            "title": "Pie",
+            "sliceColors": ["#0a5ad8"],
+            "binding": { "labels": "series.labels", "values": "series.values" }
+          },
+          {
+            "id": "w-doughnut",
+            "type": "doughnut-chart",
+            "title": "Doughnut",
+            "sliceColors": ["#0a5ad8"],
+            "binding": { "labels": "series.labels", "values": "series.values" }
+          },
+          {
+            "id": "w-scatter",
+            "type": "scatter-plot",
+            "title": "Scatter",
+            "binding": { "datasets": "scatter.datasets" }
+          },
+          {
+            "id": "w-radar",
+            "type": "radar-chart",
+            "title": "Radar",
+            "binding": { "labels": "radar.labels", "datasets": "radar.datasets" }
+          },
+          {
+            "id": "w-heatmap",
+            "type": "heatmap",
+            "title": "Heatmap",
+            "colors": ["#e8f0fe", "#0a5ad8"],
+            "binding": { "rows": "heat.rows", "columns": "heat.columns", "values": "heat.values" }
+          },
+          {
+            "id": "w-treemap",
+            "type": "treemap",
+            "title": "Treemap",
+            "groups": ["category", "district"],
+            "valueKey": "count",
+            "colors": ["#0a5ad8"],
+            "binding": { "data": "tree.items" }
+          },
+          {
+            "id": "w-table",
+            "type": "data-table",
+            "columns": [{ "key": "name", "label": "Name", "sortable": true }],
+            "pageSize": 10,
+            "rowSelectionKey": "id",
+            "selection": { "filterKey": "districtId", "valueField": "id" },
+            "binding": { "rows": "table.rows" }
+          },
+          {
+            "id": "w-map",
+            "type": "district-map",
+            "title": "District Map",
+            "districtIdProperty": "id",
+            "districtNameProperty": "name",
+            "colors": ["#e8f0fe", "#0a5ad8"],
+            "noDataColor": "#cccccc",
+            "selection": { "filterKey": "districtId" },
+            "binding": { "geoJson": "map.geoJson", "values": "map.values" }
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "missing-title",
+      "expectedCodes": ["required"],
+      "config": { "widgets": [] }
+    },
+    {
+      "name": "unsupported-schema-version",
+      "expectedCodes": ["const"],
+      "config": { "schemaVersion": 2, "title": "Future", "widgets": [] }
+    },
+    {
+      "name": "unknown-top-level-property",
+      "expectedCodes": ["additionalProperties"],
+      "config": { "title": "Typo", "schemaVersoin": 1, "widgets": [] }
+    },
+    {
+      "name": "unknown-widget-specific-property",
+      "expectedCodes": ["unevaluatedProperties"],
+      "config": {
+        "title": "Typo in widget",
+        "widgets": [
+          {
+            "id": "w1",
+            "type": "bar-chart",
+            "title": "Bar",
+            "barColour": "#0a5ad8",
+            "binding": { "labels": "labels", "values": "values" }
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown-widget-type",
+      "expectedCodes": ["oneOf"],
+      "config": {
+        "title": "Unknown widget",
+        "widgets": [{ "id": "w1", "type": "gauge", "title": "Gauge", "binding": { "value": "v" } }]
+      }
+    },
+    {
+      "name": "unsafe-data-path",
+      "expectedCodes": ["not"],
+      "config": {
+        "title": "Unsafe path",
+        "widgets": [
+          {
+            "id": "w1",
+            "type": "statistic-card",
+            "title": "Statistic",
+            "binding": { "value": "summary.__proto__.polluted" }
+          }
+        ]
+      }
+    },
+    {
+      "name": "get-request-with-body",
+      "expectedCodes": ["if/then"],
+      "config": {
+        "title": "GET with body",
+        "widgets": [],
+        "dataSources": [
+          {
+            "id": "src",
+            "request": { "url": "https://api.example.com", "method": "GET", "body": { "a": 1 } }
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsafe-extension-key",
+      "expectedCodes": ["propertyNames"],
+      "config": {
+        "title": "Unsafe extension key",
+        "widgets": [],
+        "extensions": { "__proto__": { "polluted": true } }
+      }
+    },
+    {
+      "name": "invalid-widget-layout-placement",
+      "expectedCodes": ["minimum"],
+      "config": {
+        "title": "Invalid layout",
+        "widgets": [
+          {
+            "id": "w1",
+            "type": "statistic-card",
+            "title": "Statistic",
+            "layout": { "columnSpan": 0 },
+            "binding": { "value": "v" }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid-filter-type",
+      "expectedCodes": ["oneOf"],
+      "config": {
+        "title": "Invalid filter",
+        "widgets": [],
+        "filters": [{ "key": "f", "label": "F", "type": "multi-select" }]
+      }
+    }
+  ]
+}

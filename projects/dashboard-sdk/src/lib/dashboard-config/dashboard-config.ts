@@ -1,6 +1,19 @@
 import type { DataTableColumn } from '../data-table/data-table';
 import type { DashboardFilter } from '../dashboard-filters/dashboard-filters';
 
+/** Contract version for DashboardConfig. Omission means version 1. */
+export const DASHBOARD_CONFIG_SCHEMA_VERSION = 1 as const;
+export type DashboardConfigSchemaVersion = typeof DASHBOARD_CONFIG_SCHEMA_VERSION;
+
+/**
+ * Documented v1 limits for a single `extensions` bag (root or widget level).
+ * Depth 0 is the bag itself; every nested object or array adds one level.
+ * Serialized size is the UTF-8 byte length of `JSON.stringify(bag)`.
+ * These are contract constants; enforcement is provided by later validation layers.
+ */
+export const DASHBOARD_CONFIG_EXTENSION_MAX_DEPTH = 8 as const;
+export const DASHBOARD_CONFIG_EXTENSION_MAX_SERIALIZED_BYTES = 65536 as const; // 64 KB
+
 export type DashboardDataPath = string;
 
 export type DashboardData = Record<string, unknown>;
@@ -117,6 +130,12 @@ export interface DashboardWidgetConfigBase<TType extends string> {
   title?: string;
   visible?: boolean;
   layout?: DashboardWidgetLayout;
+  /**
+   * Optional namespaced, opaque extension data (e.g. `{ "com.example.studio": { ... } }`).
+   * Ignored by the SDK renderer and data services; never used for authentication,
+   * credentials, or API requests. Maximum nesting depth 8 and 64 KB serialized size per bag.
+   */
+  extensions?: Record<string, DashboardJsonValue>;
 }
 
 export interface DashboardStatisticCardWidget extends DashboardWidgetConfigBase<'statistic-card'> {
@@ -262,6 +281,8 @@ export type DashboardWidget =
   | DashboardDistrictMapWidget;
 
 export interface DashboardConfig {
+  /** Version of the DashboardConfig contract; omission means version 1. */
+  schemaVersion?: DashboardConfigSchemaVersion;
   title: string;
   description?: string;
   theme?: DashboardThemeConfig;
@@ -272,4 +293,10 @@ export interface DashboardConfig {
   dataSources?: DashboardDataSourceConfig[];
   /** Optional safe field-path mappings that combine source responses into DashboardData. */
   dataMappings?: DashboardDataMapping[];
+  /**
+   * Optional namespaced, opaque extension data (e.g. `{ "com.example.studio": { ... } }`).
+   * Ignored by the SDK renderer and data services; never used for authentication,
+   * credentials, or API requests. Maximum nesting depth 8 and 64 KB serialized size per bag.
+   */
+  extensions?: Record<string, DashboardJsonValue>;
 }

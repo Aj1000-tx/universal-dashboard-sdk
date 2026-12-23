@@ -79,7 +79,24 @@
         "build": {
           "builder": "@angular/build:library",
           "options": {
-            "tsConfig": "projects/dashboard-sdk/tsconfig.lib.json"
+            "tsConfig": "projects/dashboard-sdk/tsconfig.lib.json",
+            "assets": [
+              {
+                "glob": "dashboard-config.schema.json",
+                "input": "projects/dashboard-sdk/src/lib/dashboard-config",
+                "output": "schema"
+              },
+              {
+                "glob": "dashboard-config.fixtures.json",
+                "input": "projects/dashboard-sdk/src/lib/dashboard-config",
+                "output": "schema"
+              },
+              {
+                "glob": "dashboard-config.rules.md",
+                "input": "projects/dashboard-sdk/src/lib/dashboard-config",
+                "output": "schema"
+              }
+            ]
           },
           "configurations": {
             "production": {},
