@@ -1,0 +1,197 @@
+<section
+  class="dashboard-renderer"
+  [attr.data-theme]="themeMode()"
+  [style.--uds-dashboard-background]="themeColors().background"
+  [style.--uds-dashboard-surface]="themeColors().surface"
+  [style.--uds-dashboard-text]="themeColors().text"
+  [style.--uds-dashboard-muted-text]="themeColors().mutedText"
+  [style.--uds-dashboard-border]="themeColors().border"
+  [style.--uds-dashboard-primary]="themeColors().primary"
+  [style.--uds-dashboard-error]="themeColors().error"
+>
+  <header class="dashboard-renderer__header">
+    <h1 class="dashboard-renderer__title">{{ config().title }}</h1>
+    @if (config().description) {
+      <p class="dashboard-renderer__description">{{ config().description }}</p>
+    }
+  </header>
+
+  @if (config().filters; as filters) {
+    @if (filters.length > 0) {
+      <uds-dashboard-filters
+        [filters]="filters"
+        [values]="filterValues()"
+        (filtersChange)="onFiltersChange($event)"
+      />
+    }
+  }
+
+  <div
+    #grid
+    class="dashboard-renderer__grid"
+    [style.grid-template-columns]="gridTemplateColumns()"
+    [style.gap]="gridGap()"
+  >
+    @if (renderedWidgets().length === 0) {
+      <p class="dashboard-renderer__empty" role="status">
+        @if (config().widgets.length === 0) {
+          No widgets are configured for this dashboard.
+        } @else {
+          No visible widgets are configured for this dashboard.
+        }
+      </p>
+    } @else {
+      @for (rendered of renderedWidgets(); track rendered.widget.id) {
+        <article
+          class="dashboard-renderer__widget"
+          [style.grid-column]="gridColumn(rendered)"
+          [style.grid-row]="gridRow(rendered)"
+        >
+          @switch (rendered.kind) {
+            @case ('statistic-card') {
+              <uds-statistic-card
+                [title]="rendered.widget.title"
+                [value]="rendered.value"
+                [subtitle]="rendered.widget.subtitle"
+              />
+            }
+            @case ('data-table') {
+              @if (rendered.widget.title) {
+                <h2 class="dashboard-renderer__widget-title">
+                  {{ rendered.widget.title }}
+                </h2>
+              }
+              <uds-data-table
+                [columns]="rendered.widget.columns"
+                [rows]="rendered.rows"
+                [pageSize]="rendered.widget.pageSize ?? 10"
+                [rowSelectionKey]="rendered.rowSelectionKey"
+                [selectedRowKey]="rendered.selectedRowKey"
+                (rowSelected)="onDataTableSelection(rendered.widget, $event)"
+              />
+            }
+            @case ('bar-chart') {
+              <uds-bar-chart
+                [title]="rendered.widget.title"
+                [labels]="rendered.labels"
+                [values]="rendered.values"
+                [barColors]="rendered.barColors"
+                [selectedLabel]="selectedLabel(rendered.widget, rendered.labels, rendered.selectionValues)"
+                (selectionChange)="onChartSelection(rendered.widget, rendered.labels, rendered.selectionValues, $event)"
+              />
+            }
+            @case ('horizontal-bar-chart') {
+              <uds-horizontal-bar-chart
+                [title]="rendered.widget.title"
+                [labels]="rendered.labels"
+                [values]="rendered.values"
+                [barColors]="rendered.barColors"
+                [selectedLabel]="selectedLabel(rendered.widget, rendered.labels, rendered.selectionValues)"
+                (selectionChange)="onChartSelection(rendered.widget, rendered.labels, rendered.selectionValues, $event)"
+              />
+            }
+            @case ('line-chart') {
+              <uds-line-chart
+                [title]="rendered.widget.title"
+                [labels]="rendered.labels"
+                [values]="rendered.values"
+                [lineColor]="rendered.lineColor"
+              />
+            }
+            @case ('area-chart') {
+              <uds-area-chart
+                [title]="rendered.widget.title"
+                [labels]="rendered.labels"
+                [values]="rendered.values"
+                [lineColor]="rendered.lineColor"
+                [fillColor]="rendered.fillColor"
+              />
+            }
+            @case ('pie-chart') {
+              <uds-pie-chart
+                [title]="rendered.widget.title"
+                [labels]="rendered.labels"
+                [values]="rendered.values"
+                [sliceColors]="rendered.sliceColors"
+              />
+            }
+            @case ('doughnut-chart') {
+              <uds-doughnut-chart
+                [title]="rendered.widget.title"
+                [labels]="rendered.labels"
+                [values]="rendered.values"
+                [sliceColors]="rendered.sliceColors"
+              />
+            }
+            @case ('scatter-plot') {
+              <uds-scatter-plot
+                [title]="rendered.widget.title"
+                [datasets]="rendered.datasets"
+              />
+            }
+            @case ('radar-chart') {
+              <uds-radar-chart
+                [title]="rendered.widget.title"
+                [labels]="rendered.labels"
+                [datasets]="rendered.datasets"
+              />
+            }
+            @case ('heatmap') {
+              <uds-heatmap
+                [title]="rendered.widget.title"
+                [rows]="rendered.rows"
+                [columns]="rendered.columns"
+                [values]="rendered.values"
+                [colors]="rendered.colors"
+              />
+            }
+            @case ('treemap') {
+              <uds-treemap
+                [title]="rendered.widget.title"
+                [data]="rendered.data"
+                [groups]="rendered.groups"
+                [valueKey]="rendered.valueKey"
+                [colors]="rendered.colors"
+              />
+            }
+            @case ('district-map') {
+              <uds-district-map
+                [title]="rendered.widget.title"
+                [geoJson]="rendered.geoJson"
+                [values]="rendered.values"
+                [districtIdProperty]="rendered.districtIdProperty"
+                [districtNameProperty]="rendered.districtNameProperty"
+                [selectedDistrictId]="rendered.selectedDistrictId"
+                [colors]="rendered.colors"
+                [noDataColor]="rendered.noDataColor"
+                (districtSelected)="onDistrictMapSelection(rendered.widget, rendered.geoJson, $event)"
+              />
+            }
+            @case ('error') {
+              <div class="dashboard-renderer__error" role="alert">
+                <h2 class="dashboard-renderer__widget-title">
+                  {{ widgetTitle(rendered.widget) }}
+                </h2>
+                <p>{{ rendered.message }}</p>
+              </div>
+            }
+            @case ('unsupported') {
+              <div
+                class="dashboard-renderer__unsupported"
+                role="status"
+                [attr.data-widget-type]="rendered.widget.type"
+              >
+                <h2 class="dashboard-renderer__widget-title">
+                  {{ widgetTitle(rendered.widget) }}
+                </h2>
+                <p>
+                  The "{{ rendered.widget.type }}" widget is not supported by this renderer yet.
+                </p>
+              </div>
+            }
+          }
+        </article>
+      }
+    }
+  </div>
+</section>

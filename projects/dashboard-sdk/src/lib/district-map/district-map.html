@@ -1,0 +1,44 @@
+<section class="uds-district-map">
+  <h2 class="uds-district-map__title">{{ title() }}</h2>
+  <div class="uds-district-map__frame">
+    <div
+      #mapContainer
+      class="uds-district-map__canvas"
+      role="application"
+      [attr.aria-label]="title()"
+      [attr.aria-hidden]="errorMessage() || districts().length === 0"
+    ></div>
+    @if (errorMessage(); as error) {
+      <p class="uds-district-map__message uds-district-map__message--error" role="alert">
+        {{ error }}
+      </p>
+    } @else if (districts().length === 0) {
+      <p class="uds-district-map__message" role="status">No district data available yet.</p>
+    }
+  </div>
+  @if (districts().length > 0) {
+    <div class="uds-district-map__legend" aria-label="District value legend">
+      <div class="uds-district-map__legend-ramp" role="img" aria-label="Data values: lower to higher">
+        <span>Lower</span>
+        <span class="uds-district-map__legend-gradient" [style.background]="colorRamp()"></span>
+        <span>Higher</span>
+      </div>
+      <span class="uds-district-map__legend-no-data">
+        <span
+          class="uds-district-map__legend-swatch"
+          [style.backgroundColor]="noDataColor()"
+          aria-hidden="true"
+        ></span>
+        No data
+      </span>
+    </div>
+  }
+  <ul class="uds-district-map__summary" aria-label="District map values">
+    @for (district of districts(); track district.id) {
+      <li [attr.aria-current]="district.id === selectedDistrictId() ? 'true' : null">
+        {{ district.name }}:
+        {{ district.value === null ? 'No data available' : district.value }}
+      </li>
+    }
+  </ul>
+</section>

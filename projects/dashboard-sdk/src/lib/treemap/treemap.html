@@ -1,0 +1,20 @@
+<figure class="treemap">
+  <figcaption class="treemap__title">{{ title() }}</figcaption>
+  <div class="treemap__canvas-wrap">
+    <canvas
+      #chartCanvas
+      [class.treemap__canvas--empty]="!chartData().hasData"
+      [attr.aria-hidden]="!chartData().hasData"
+      [attr.aria-label]="title()"
+      role="img"
+    ></canvas>
+    @if (!chartData().hasData) {
+      <p class="treemap__empty" role="status">No data available yet.</p>
+    }
+  </div>
+  <ul class="treemap__data-summary" aria-label="Treemap data">
+    @for (item of chartData().items; track $index) {
+      <li>{{ item.label }}: {{ item.value }}</li>
+    }
+  </ul>
+</figure>

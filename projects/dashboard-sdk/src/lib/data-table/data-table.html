@@ -1,0 +1,84 @@
+<section class="data-table">
+  <label class="data-table__search">
+    <span>Search</span>
+    <input
+      #searchInput
+      type="search"
+      [value]="searchTerm()"
+      (input)="setSearchTerm(searchInput.value)"
+      placeholder="Search table"
+    />
+  </label>
+
+  <div class="data-table__scroll">
+    <table>
+      <thead>
+        <tr>
+          @for (column of columns(); track column.key) {
+            <th scope="col" [attr.aria-sort]="ariaSort(column)">
+              @if (column.sortable !== false) {
+                <button type="button" class="data-table__sort" (click)="sortBy(column)">
+                  {{ column.label }}
+                  @if (sortKey() === column.key) {
+                    <span class="data-table__sort-direction">
+                      {{ sortDirection() === 'asc' ? 'Asc' : 'Desc' }}
+                    </span>
+                  }
+                </button>
+              } @else {
+                {{ column.label }}
+              }
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @if (hasNoData()) {
+          <tr>
+            <td [attr.colspan]="columns().length || 1">No data available.</td>
+          </tr>
+        } @else if (hasNoSearchResults()) {
+          <tr>
+            <td [attr.colspan]="columns().length || 1">No matching records.</td>
+          </tr>
+        } @else {
+          @for (row of visibleRows(); track $index) {
+            <tr
+              [class.data-table__row--selectable]="rowSelectionKey() !== null"
+              [class.data-table__row--selected]="isSelected(row)"
+              [attr.aria-selected]="rowSelectionKey() !== null ? isSelected(row) : null"
+              [attr.tabindex]="rowSelectionKey() !== null ? 0 : null"
+              (click)="selectRow(row)"
+              (keydown.enter)="selectRow(row)"
+              (keydown.space)="selectRow(row); $event.preventDefault()"
+            >
+              @for (column of columns(); track column.key) {
+                <td>{{ formatCell(row[column.key]) }}</td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (showPagination()) {
+    <nav class="data-table__pagination" aria-label="Table pagination">
+      <button
+        type="button"
+        [disabled]="currentPage() === 0"
+        (click)="goToPage(currentPage() - 1)"
+      >
+        Previous
+      </button>
+      <span>Page {{ currentPage() + 1 }} of {{ totalPages() }}</span>
+      <button
+        type="button"
+        [disabled]="currentPage() >= totalPages() - 1"
+        (click)="goToPage(currentPage() + 1)"
+      >
+        Next
+      </button>
+    </nav>
+  }
+</section>

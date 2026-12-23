@@ -1,0 +1,7 @@
+<article class="statistic-card">
+  <h2 class="statistic-card__title">{{ title() }}</h2>
+  <p class="statistic-card__value">{{ value() }}</p>
+  @if (subtitle()) {
+    <p class="statistic-card__subtitle">{{ subtitle() }}</p>
+  }
+</article>

@@ -1,0 +1,29 @@
+<figure class="bar-chart">
+  <figcaption class="bar-chart__title">{{ title() }}</figcaption>
+  <div class="bar-chart__canvas-wrap">
+    <canvas #chartCanvas [attr.aria-label]="title()" role="img"></canvas>
+  </div>
+  <ul class="bar-chart__legend" aria-label="Chart legend">
+    @for (bar of chartData().bars; track $index) {
+      <li>
+        <button
+          class="bar-chart__legend-button"
+          [class.bar-chart__legend-button--hidden]="!bar.visible"
+          [class.bar-chart__legend-button--selected]="bar.selected"
+          [attr.aria-pressed]="bar.visible"
+          [attr.aria-current]="bar.selected ? 'true' : null"
+          type="button"
+          (click)="toggleBar($index)"
+        >
+          <span
+            class="bar-chart__swatch"
+            [style.background-color]="bar.color"
+            aria-hidden="true"
+          ></span>
+          <span class="bar-chart__label">{{ bar.label }}</span>
+          <span class="bar-chart__value">{{ bar.value }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</figure>

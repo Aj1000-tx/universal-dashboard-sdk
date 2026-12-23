@@ -1,0 +1,45 @@
+<figure class="pie-chart">
+  <figcaption class="pie-chart__title">{{ title() }}</figcaption>
+  <div class="pie-chart__content">
+    <div class="pie-chart__canvas-wrap">
+      <canvas
+        #chartCanvas
+        [class.pie-chart__canvas--empty]="!hasData()"
+        [attr.aria-hidden]="!hasData()"
+        [attr.aria-label]="title()"
+        role="img"
+      ></canvas>
+      @if (!hasData()) {
+        <p class="pie-chart__empty" role="status">No data available yet.</p>
+      }
+    </div>
+
+    <ul class="pie-chart__legend" aria-label="Chart legend">
+      @for (item of chartData().legend; track $index) {
+        <li class="pie-chart__legend-item">
+          <button
+            class="pie-chart__legend-button"
+            [class.pie-chart__legend-button--hidden]="!item.visible"
+            [attr.aria-pressed]="item.visible"
+            type="button"
+            (click)="toggleSlice($index)"
+          >
+            <svg
+              class="pie-chart__swatch"
+              viewBox="0 0 12 12"
+              aria-hidden="true"
+            >
+              <path
+                class="pie-chart__slice"
+                d="M 6 6 L 6 0 A 6 6 0 0 1 12 6 Z"
+                [attr.fill]="item.color"
+              />
+            </svg>
+            <span class="pie-chart__label">{{ item.label }}</span>
+            <span class="pie-chart__value">{{ item.value }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+</figure>

@@ -1,0 +1,100 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.dashboard-renderer {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  background: var(--uds-dashboard-background);
+  color: var(--uds-dashboard-text);
+}
+
+.dashboard-renderer__header {
+  min-width: 0;
+}
+
+.dashboard-renderer__title {
+  margin: 0;
+  color: var(--uds-dashboard-text);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.2;
+}
+
+.dashboard-renderer__description {
+  margin: 0.5rem 0 0;
+  color: var(--uds-dashboard-muted-text);
+  line-height: 1.5;
+}
+
+.dashboard-renderer__grid {
+  display: grid;
+  align-items: start;
+  min-width: 0;
+}
+
+.dashboard-renderer__widget {
+  min-width: 0;
+}
+
+.dashboard-renderer__widget-title {
+  margin: 0 0 0.75rem;
+  color: var(--uds-dashboard-text);
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.dashboard-renderer__empty,
+.dashboard-renderer__error,
+.dashboard-renderer__unsupported {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--uds-dashboard-border);
+  border-radius: 0.75rem;
+  background: var(--uds-dashboard-surface);
+  color: #475569;
+}
+
+.dashboard-renderer__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+}
+
+.dashboard-renderer__error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: var(--uds-dashboard-error);
+}
+
+.dashboard-renderer__unsupported {
+  border-style: dashed;
+  background: #f8fafc;
+}
+
+.dashboard-renderer[data-theme='dark'] .dashboard-renderer__error {
+  border-color: var(--uds-dashboard-error);
+  background: #450a0a;
+}
+
+.dashboard-renderer[data-theme='dark'] .dashboard-renderer__empty,
+.dashboard-renderer[data-theme='dark'] .dashboard-renderer__unsupported {
+  color: var(--uds-dashboard-muted-text);
+}
+
+.dashboard-renderer[data-theme='dark'] .dashboard-renderer__unsupported {
+  background: var(--uds-dashboard-surface);
+}
+
+.dashboard-renderer__error p,
+.dashboard-renderer__unsupported p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.dashboard-renderer__error .dashboard-renderer__widget-title,
+.dashboard-renderer__unsupported .dashboard-renderer__widget-title {
+  color: inherit;
+}

@@ -1,0 +1,20 @@
+<figure class="area-chart">
+  <figcaption class="area-chart__title">{{ title() }}</figcaption>
+  <div class="area-chart__canvas-wrap">
+    <canvas
+      #chartCanvas
+      [class.area-chart__canvas--empty]="!hasData()"
+      [attr.aria-hidden]="!hasData()"
+      [attr.aria-label]="title()"
+      role="img"
+    ></canvas>
+    @if (!hasData()) {
+      <p class="area-chart__empty" role="status">No data available yet.</p>
+    }
+  </div>
+  <ul class="area-chart__data-summary" aria-label="Chart data">
+    @for (label of chartData().labels; track $index) {
+      <li>{{ label }}: {{ chartData().values[$index] }}</li>
+    }
+  </ul>
+</figure>

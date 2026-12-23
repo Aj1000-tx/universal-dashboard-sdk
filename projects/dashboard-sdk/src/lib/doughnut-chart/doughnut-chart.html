@@ -1,0 +1,41 @@
+<figure class="doughnut-chart">
+  <figcaption class="doughnut-chart__title">{{ title() }}</figcaption>
+  <div class="doughnut-chart__content">
+    <div class="doughnut-chart__canvas-wrap">
+      <canvas
+        #chartCanvas
+        [class.doughnut-chart__canvas--empty]="!hasData()"
+        [attr.aria-hidden]="!hasData()"
+        [attr.aria-label]="title()"
+        role="img"
+      ></canvas>
+      @if (!hasData()) {
+        <p class="doughnut-chart__empty" role="status">No data available yet.</p>
+      }
+    </div>
+
+    <ul class="doughnut-chart__legend" aria-label="Chart legend">
+      @for (item of chartData().legend; track $index) {
+        <li class="doughnut-chart__legend-item">
+          <button
+            class="doughnut-chart__legend-button"
+            [class.doughnut-chart__legend-button--hidden]="!item.visible"
+            [attr.aria-pressed]="item.visible"
+            type="button"
+            (click)="toggleSlice($index)"
+          >
+            <svg class="doughnut-chart__swatch" viewBox="0 0 12 12" aria-hidden="true">
+              <path
+                class="doughnut-chart__slice"
+                d="M 6 6 L 6 0 A 6 6 0 0 1 12 6 Z"
+                [attr.fill]="item.color"
+              />
+            </svg>
+            <span class="doughnut-chart__label">{{ item.label }}</span>
+            <span class="doughnut-chart__value">{{ item.value }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+</figure>

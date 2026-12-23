@@ -1,0 +1,140 @@
+@import 'leaflet/dist/leaflet.css';
+
+.uds-district-map {
+  display: block;
+  min-width: 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--uds-dashboard-border, #e2e8f0);
+  border-radius: 0.75rem;
+  background: var(--uds-dashboard-surface, #fff);
+  color: var(--uds-dashboard-text, #0f172a);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 6%);
+}
+
+.uds-district-map__title {
+  margin: 0 0 1.25rem;
+  color: var(--uds-dashboard-muted-text, #334155);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.uds-district-map__frame {
+  position: relative;
+  width: 100%;
+  height: 32rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--uds-dashboard-border, #e2e8f0);
+  border-radius: 0.5rem;
+  background: var(--uds-dashboard-background, #f8fafc);
+}
+
+.uds-district-map__canvas {
+  width: 100%;
+  height: 100%;
+  background: var(--uds-dashboard-background, #f8fafc);
+}
+
+.uds-district-map__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: 0.875rem;
+  color: var(--uds-dashboard-muted-text, #475569);
+  font-size: 0.75rem;
+}
+
+.uds-district-map__legend-ramp,
+.uds-district-map__legend-no-data {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.uds-district-map__legend-gradient {
+  display: inline-block;
+  width: clamp(7rem, 24vw, 13rem);
+  height: 0.75rem;
+  border: 1px solid var(--uds-dashboard-border, rgb(15 23 42 / 12%));
+  border-radius: 999px;
+}
+
+.uds-district-map__legend-swatch {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid var(--uds-dashboard-border, rgb(15 23 42 / 18%));
+  border-radius: 0.2rem;
+}
+
+.uds-district-map__message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  color: var(--uds-dashboard-muted-text, #64748b);
+  font-size: 0.875rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.uds-district-map__message--error {
+  color: var(--uds-dashboard-error, #b91c1c);
+}
+
+.uds-district-map__summary {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.uds-district-map__tooltip.leaflet-tooltip {
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--uds-dashboard-border, #cbd5e1);
+  border-radius: 0.5rem;
+  background: var(--uds-dashboard-surface, rgb(255 255 255 / 96%));
+  color: var(--uds-dashboard-text, #0f172a);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 16%);
+  font-size: 0.6875rem;
+  line-height: 1.45;
+}
+
+.uds-district-map__tooltip.leaflet-tooltip::before {
+  border-top-color: var(--uds-dashboard-surface, #fff);
+}
+
+.uds-district-map__tooltip-content {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 6rem;
+  padding: 0.2rem;
+}
+
+.uds-district-map__tooltip-name {
+  color: var(--uds-dashboard-text, #1e293b);
+  font-size: 0.875rem;
+}
+
+.uds-district-map__tooltip-value {
+  color: var(--uds-dashboard-muted-text, #475569);
+}
+
+.uds-district-map__canvas .uds-district-map__feature--hover {
+  filter: drop-shadow(0 2px 4px rgb(154 52 18 / 55%));
+}
+
+@media (max-width: 30rem) {
+  .uds-district-map {
+    padding: 1rem 1.125rem;
+  }
+
+}

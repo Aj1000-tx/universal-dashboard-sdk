@@ -1,0 +1,35 @@
+<figure class="radar-chart">
+  <figcaption class="radar-chart__title">{{ title() }}</figcaption>
+  <div class="radar-chart__canvas-wrap">
+    <canvas
+      #chartCanvas
+      [class.radar-chart__canvas--empty]="!chartData().hasData"
+      [attr.aria-hidden]="!chartData().hasData"
+      [attr.aria-label]="title()"
+      role="img"
+    ></canvas>
+    @if (!chartData().hasData) {
+      <p class="radar-chart__empty" role="status">No data available yet.</p>
+    }
+  </div>
+  <ul class="radar-chart__legend" aria-label="Chart legend">
+    @for (dataset of chartData().datasets; track $index) {
+      <li>
+        <button
+          class="radar-chart__legend-button"
+          [class.radar-chart__legend-button--hidden]="!dataset.visible"
+          [attr.aria-pressed]="dataset.visible"
+          type="button"
+          (click)="toggleDataset($index)"
+        >
+          <span
+            class="radar-chart__swatch"
+            [style.background-color]="dataset.color"
+            aria-hidden="true"
+          ></span>
+          <span class="radar-chart__label">{{ dataset.label }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</figure>

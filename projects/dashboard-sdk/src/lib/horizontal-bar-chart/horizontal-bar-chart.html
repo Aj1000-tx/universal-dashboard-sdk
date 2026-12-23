@@ -1,0 +1,40 @@
+<figure class="horizontal-bar-chart">
+  <figcaption class="horizontal-bar-chart__title">{{ title() }}</figcaption>
+  <div class="horizontal-bar-chart__canvas-wrap">
+    <canvas
+      #chartCanvas
+      [class.horizontal-bar-chart__canvas--empty]="!hasData()"
+      [attr.aria-hidden]="!hasData()"
+      [attr.aria-label]="title()"
+      role="img"
+    ></canvas>
+    @if (!hasData()) {
+      <p class="horizontal-bar-chart__empty" role="status">No data available yet.</p>
+    }
+  </div>
+  @if (hasData()) {
+    <ul class="horizontal-bar-chart__legend" aria-label="Chart legend">
+      @for (bar of chartData().bars; track $index) {
+        <li>
+          <button
+            class="horizontal-bar-chart__legend-button"
+            [class.horizontal-bar-chart__legend-button--hidden]="!bar.visible"
+            [class.horizontal-bar-chart__legend-button--selected]="bar.selected"
+            [attr.aria-pressed]="bar.visible"
+            [attr.aria-current]="bar.selected ? 'true' : null"
+            type="button"
+            (click)="toggleBar($index)"
+          >
+            <span
+              class="horizontal-bar-chart__swatch"
+              [style.background-color]="bar.color"
+              aria-hidden="true"
+            ></span>
+            <span class="horizontal-bar-chart__label">{{ bar.label }}</span>
+            <span class="horizontal-bar-chart__value">{{ bar.value }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</figure>

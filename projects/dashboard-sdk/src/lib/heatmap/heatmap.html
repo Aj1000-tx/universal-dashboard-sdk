@@ -1,0 +1,32 @@
+<figure class="heatmap">
+  <figcaption class="heatmap__title">{{ title() }}</figcaption>
+  <div class="heatmap__canvas-wrap">
+    <canvas
+      #chartCanvas
+      [class.heatmap__canvas--empty]="!chartData().hasData"
+      [attr.aria-hidden]="!chartData().hasData"
+      [attr.aria-label]="title()"
+      role="img"
+    ></canvas>
+    @if (!chartData().hasData) {
+      <p class="heatmap__empty" role="status">No data available yet.</p>
+    }
+  </div>
+  @if (chartData().hasData) {
+    <ol
+      class="heatmap__color-scale"
+      [attr.aria-label]="'Heatmap value color scale from ' + chartData().min + ' to ' + chartData().max"
+    >
+      @for (stop of chartData().colorStops; track $index) {
+        <li class="heatmap__color-stop">
+          <span
+            class="heatmap__swatch"
+            [style.background-color]="stop.color"
+            aria-hidden="true"
+          ></span>
+          <span>{{ stop.value }}</span>
+        </li>
+      }
+    </ol>
+  }
+</figure>

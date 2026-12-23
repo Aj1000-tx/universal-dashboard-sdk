@@ -1,0 +1,130 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.pie-chart {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--uds-dashboard-border, #e2e8f0);
+  border-radius: 0.75rem;
+  background: var(--uds-dashboard-surface, #fff);
+  color: var(--uds-dashboard-text, #0f172a);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 6%);
+}
+
+.pie-chart__title {
+  margin-bottom: 1.25rem;
+  color: var(--uds-dashboard-muted-text, #334155);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.pie-chart__content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.pie-chart__canvas-wrap {
+  position: relative;
+  width: min(100%, 20rem);
+  aspect-ratio: 1;
+  justify-self: center;
+}
+
+.pie-chart__canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pie-chart__canvas--empty {
+  visibility: hidden;
+}
+
+.pie-chart__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--uds-dashboard-muted-text, #64748b);
+  font-size: 0.875rem;
+}
+
+.pie-chart__legend {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pie-chart__legend-item {
+  min-width: 0;
+}
+
+.pie-chart__legend-button {
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--uds-dashboard-muted-text, #475569);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pie-chart__legend-button:hover,
+.pie-chart__legend-button:focus-visible {
+  background: color-mix(in srgb, var(--uds-dashboard-text, #0f172a) 5%, var(--uds-dashboard-surface, #fff));
+}
+
+.pie-chart__legend-button:focus-visible {
+  outline: 2px solid var(--uds-dashboard-primary, #2563eb);
+  outline-offset: 2px;
+}
+
+.pie-chart__legend-button--hidden {
+  opacity: 0.55;
+}
+
+.pie-chart__swatch {
+  display: block;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.pie-chart__label {
+  overflow-wrap: anywhere;
+}
+
+.pie-chart__value {
+  color: var(--uds-dashboard-text, #0f172a);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+@media (max-width: 34rem) {
+  .pie-chart {
+    padding: 1rem 1.125rem;
+  }
+
+  .pie-chart__content {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .pie-chart__canvas-wrap {
+    width: min(100%, 16rem);
+  }
+}

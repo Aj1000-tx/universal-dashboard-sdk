@@ -3,6 +3,9 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    "paths": {
+      "dashboard-sdk": ["./dist/dashboard-sdk"]
+    },
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
@@ -26,6 +29,12 @@
     },
     {
       "path": "./tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/dashboard-sdk/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/dashboard-sdk/tsconfig.spec.json"
     }
   ]
 }

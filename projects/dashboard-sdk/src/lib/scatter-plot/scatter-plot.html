@@ -1,0 +1,35 @@
+<figure class="scatter-plot">
+  <figcaption class="scatter-plot__title">{{ title() }}</figcaption>
+  <div class="scatter-plot__canvas-wrap">
+    <canvas
+      #chartCanvas
+      [class.scatter-plot__canvas--empty]="!chartData().hasData"
+      [attr.aria-hidden]="!chartData().hasData"
+      [attr.aria-label]="title()"
+      role="img"
+    ></canvas>
+    @if (!chartData().hasData) {
+      <p class="scatter-plot__empty" role="status">No data available yet.</p>
+    }
+  </div>
+  <ul class="scatter-plot__legend" aria-label="Chart legend">
+    @for (dataset of chartData().datasets; track $index) {
+      <li>
+        <button
+          class="scatter-plot__legend-button"
+          [class.scatter-plot__legend-button--hidden]="!dataset.visible"
+          [attr.aria-pressed]="dataset.visible"
+          type="button"
+          (click)="toggleDataset($index)"
+        >
+          <span
+            class="scatter-plot__swatch"
+            [style.background-color]="dataset.color"
+            aria-hidden="true"
+          ></span>
+          <span class="scatter-plot__label">{{ dataset.label }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</figure>

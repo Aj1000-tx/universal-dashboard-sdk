@@ -1,0 +1,44 @@
+<section class="dashboard-filters" aria-label="Dashboard filters">
+  <div class="dashboard-filters__controls">
+    @for (filter of filters(); track filter.key) {
+      <label class="dashboard-filters__field">
+        <span>{{ filter.label }}</span>
+        @switch (filter.type) {
+          @case ('dropdown') {
+            <select
+              #dropdown
+              [value]="dropdownValue(filter.key)"
+              (change)="setDropdownValue(filter.key, dropdown.value)"
+            >
+              <option value="">{{ filter.placeholder ?? 'Select an option' }}</option>
+              @for (option of filter.options; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          }
+          @case ('date-range') {
+            <span class="dashboard-filters__date-range">
+              <input
+                #startDate
+                type="date"
+                [attr.aria-label]="filter.label + ' start date'"
+                [value]="dateValue(filter.key, 'startDate')"
+                (change)="setDateValue(filter.key, 'startDate', startDate.value)"
+              />
+              <span aria-hidden="true">to</span>
+              <input
+                #endDate
+                type="date"
+                [attr.aria-label]="filter.label + ' end date'"
+                [value]="dateValue(filter.key, 'endDate')"
+                (change)="setDateValue(filter.key, 'endDate', endDate.value)"
+              />
+            </span>
+          }
+        }
+      </label>
+    }
+  </div>
+
+  <button type="button" class="dashboard-filters__clear" (click)="clear()">Clear</button>
+</section>

@@ -1,0 +1,22 @@
+{
+  "districts": [
+    { "district": "Bhopal", "totalLicenses": 1200, "approved": 1080, "pending": 80 },
+    { "district": "Indore", "totalLicenses": 980, "approved": 900, "pending": 50 },
+    { "district": "Jabalpur", "totalLicenses": 760, "approved": 700, "pending": 40 },
+    { "district": "Raisen", "totalLicenses": 460, "approved": 410, "pending": 30 },
+    { "district": "Seoni", "totalLicenses": 350, "approved": 310, "pending": 25 }
+  ],
+  "statewideStatistics": {
+    "totalLicenses": 6348,
+    "pending": 120,
+    "approved": 5900
+  },
+  "monthly": {
+    "labels": ["January", "February", "March", "April", "May", "June"],
+    "values": [120, 150, 135, 180, 210, 195]
+  },
+  "licenseStatus": {
+    "labels": ["Approved", "Pending", "Rejected"],
+    "values": [5900, 120, 328]
+  }
+}

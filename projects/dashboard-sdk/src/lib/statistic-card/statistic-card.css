@@ -1,0 +1,46 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.statistic-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 9rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--uds-dashboard-border, #e2e8f0);
+  border-radius: 0.75rem;
+  background: var(--uds-dashboard-surface, #fff);
+  color: var(--uds-dashboard-text, #0f172a);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 6%);
+}
+
+.statistic-card__title {
+  margin: 0;
+  color: var(--uds-dashboard-muted-text, #475569);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.statistic-card__value {
+  margin: 0.625rem 0 0;
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.statistic-card__subtitle {
+  margin: 0.5rem 0 0;
+  color: var(--uds-dashboard-muted-text, #64748b);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 30rem) {
+  .statistic-card {
+    min-height: auto;
+    padding: 1rem 1.125rem;
+  }
+}

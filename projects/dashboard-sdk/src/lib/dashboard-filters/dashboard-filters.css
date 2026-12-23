@@ -1,0 +1,94 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.dashboard-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--uds-dashboard-border, #e2e8f0);
+  border-radius: 0.75rem;
+  background: var(--uds-dashboard-surface, #fff);
+  color: var(--uds-dashboard-text, #0f172a);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 6%);
+}
+
+.dashboard-filters__controls {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.dashboard-filters__field {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 0.375rem;
+  color: var(--uds-dashboard-muted-text, #475569);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.dashboard-filters select,
+.dashboard-filters input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--uds-dashboard-border, #cbd5e1);
+  border-radius: 0.375rem;
+  background: var(--uds-dashboard-surface, #fff);
+  color: var(--uds-dashboard-text, #0f172a);
+  font: inherit;
+  font-weight: 400;
+}
+
+.dashboard-filters select:focus-visible,
+.dashboard-filters input:focus-visible,
+.dashboard-filters__clear:focus-visible {
+  outline: 2px solid var(--uds-dashboard-primary, #2563eb);
+  outline-offset: 2px;
+}
+
+.dashboard-filters__date-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--uds-dashboard-muted-text, #64748b);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.dashboard-filters__clear {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--uds-dashboard-border, #cbd5e1);
+  border-radius: 0.375rem;
+  background: var(--uds-dashboard-surface, #fff);
+  color: var(--uds-dashboard-muted-text, #334155);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dashboard-filters__clear:hover {
+  background: color-mix(in srgb, var(--uds-dashboard-text, #0f172a) 5%, var(--uds-dashboard-surface, #fff));
+}
+
+@media (max-width: 30rem) {
+  .dashboard-filters {
+    padding: 1rem;
+  }
+
+  .dashboard-filters__controls {
+    flex-basis: 100%;
+  }
+
+  .dashboard-filters__clear {
+    width: 100%;
+  }
+}
