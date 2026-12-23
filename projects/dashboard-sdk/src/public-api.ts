@@ -4,6 +4,7 @@
 
 export * from './lib/dashboard-sdk';
 export * from './lib/dashboard-config/dashboard-config';
+export * from './lib/dashboard-config/dashboard-config.validation';
 export type {
   DashboardApiHttpMethod,
   DashboardApiRequestConfig,

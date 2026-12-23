@@ -448,23 +448,84 @@ const config: DashboardConfig = {
 };
 ```
 
-- Use vendor-namespaced keys (e.g. `"com.example.studio"`).
+- Vendor-namespaced keys (for example `"com.example.studio"`) are **recommended** for collision avoidance, but **existing extension keys do not need to contain a dot**. The Stage 1 contract requires extension keys to be non-empty, trimmed, and safe (not `__proto__`, `prototype`, or `constructor`).
 - Extensions are **opaque JSON**: ignored by the renderer and data services, never executed, and never merged into `request.url`, `request.headers`, `request.body`, or `filterBindings`.
-- **v1 limits:** maximum nesting depth **8** (`DASHBOARD_CONFIG_EXTENSION_MAX_DEPTH`) and maximum serialized size **64 KB / 65,536 UTF-8 bytes** (`DASHBOARD_CONFIG_EXTENSION_MAX_SERIALIZED_BYTES`) per extension bag (root and each widget bag counted independently). These limits are documented contract constants; runtime and Backend enforcement is planned for a later stage.
-- Legacy unknown properties are never silently modified, discarded, moved, or stripped; future migration returns clear diagnostics and requires explicit opt-in to move or strip them.
+- **v1 limits:** maximum nesting depth **8** (`DASHBOARD_CONFIG_EXTENSION_MAX_DEPTH`) and maximum serialized size **64 KB / 65,536 UTF-8 bytes** (`DASHBOARD_CONFIG_EXTENSION_MAX_SERIALIZED_BYTES`) per extension bag (root and each widget bag counted independently). These limits are enforced by the Stage 2 SDK runtime validator and must be enforced identically by the Platform Backend; JSON Schema draft 2020-12 cannot express recursive depth or UTF-8 byte size.
+- Legacy unknown properties are never silently modified, discarded, moved, or stripped. Migration returns clear diagnostics and requires explicit opt-in to move or strip them.
+
+### Runtime validation and safe migration (Stage 2, implemented; opt-in)
+
+The SDK exports framework-independent, zero-runtime-dependency validation/migration APIs from `dashboard-sdk` (`dashboard-config.validation.ts`). They accept `unknown` input, never mutate input, and use prototype-safe cloning/inspection. They are **opt-in** APIs: `DashboardRenderer` and the data services do not call them automatically.
+
+```ts
+import {
+  migrateDashboardConfig,
+  validateDashboardConfig,
+  type DashboardConfigMigrationOptions,
+} from 'dashboard-sdk';
+
+const result = validateDashboardConfig(configInput);
+// result.valid is true only when there are no error-severity issues.
+// result.issues contain RFC 6901 JSON Pointer paths, codes, messages, and severities.
+
+const migrated = migrateDashboardConfig(configInput, {
+  unknownProperties: 'diagnose', // default
+  // unknownExtensionNamespace: 'com.example.studio', // required for moveToExtensions
+});
+```
+
+#### Validation result
+
+`validateDashboardConfig(input)` returns `DashboardConfigValidationResult`:
+
+- `valid: boolean` — `true` only when there are **no `error` issues**. `warning` and `info` issues do not make `valid` false.
+- `issues: DashboardConfigValidationIssue[]` — each issue has `path` (RFC 6901 JSON Pointer, `""` for root), `code`, `message`, and `severity` (`'error' | 'warning' | 'info'`).
+
+The validator checks structural/schema rules, schema-version support, extension safety/limits, and cross-field rules. It is read-only and does not normalize or repair configs.
+
+#### Migration result and policies
+
+`migrateDashboardConfig(input, options?)` returns `DashboardConfigMigrationResult`:
+
+- `config: DashboardConfig | null` — non-null only when migration succeeded with no error issues.
+- `issues` — validation/migration diagnostics.
+- `changedPaths` — RFC 6901 JSON Pointers for explicit changes made by migration.
+- `appliedPolicy` — `'diagnose' | 'moveToExtensions' | 'strip'`.
+- `valid` — mirrors validation of `config` when non-null; `false` when `config` is null.
+
+Policies:
+
+- **`diagnose` (default):** reports unknown root/widget-level properties as `UNKNOWN_PROPERTY` errors with exact pointers. Returns `config: null` and `changedPaths: []`; no stamping, moving, or stripping.
+- **`moveToExtensions` (explicit opt-in):** requires `unknownExtensionNamespace` to be a non-empty, trimmed, dotted vendor namespace (for example `"com.example.studio"`). Missing/non-dotted/unsafe namespaces return `MISSING_OPTION` / `INVALID_OPTION` and `config: null`. Only root-level and widget-level unknown keys are moved into `extensions[namespace][key]`; values are preserved verbatim; existing extension keys (including non-dotted keys) are preserved. Destination collisions or non-object namespace targets return `EXTENSION_KEY_COLLISION` and `config: null`. The migrated config is fully re-validated (including extension depth/size limits); limit violations return `config: null`. Successful moves emit `UNKNOWN_PROPERTY_MOVED` info issues and record **both** the removed source pointer and created destination pointer in `changedPaths`.
+- **`strip` (explicit opt-in):** removes only root/widget-level unknown keys, emits `UNKNOWN_PROPERTY_STRIPPED` info issues, records removed source pointers in `changedPaths`, and fully re-validates the result.
+
+#### Schema version, changedPaths, and idempotence
+
+- Missing `schemaVersion` means v1. On a successful migration that returns a config, the SDK stamps `schemaVersion: 1` and adds `/schemaVersion` to `changedPaths`.
+- An existing `schemaVersion: 1` is not re-stamped.
+- Any other `schemaVersion` value is reported as `UNSUPPORTED_SCHEMA_VERSION` at `/schemaVersion`; migration returns `config: null` and does not downgrade/modify the input.
+- `changedPaths` is empty whenever `config` is null.
+- Successful migration is idempotent: migrating a successful result again with the same options returns an equal config, `changedPaths: []`, and no new unknown-property/moved/stripped issues. Credential warnings may still be reported by validation.
+- Unknown properties inside known nested objects (for example `theme`, `binding`, `request`, `layout`) are reported as errors and are not auto-moved/stripped by these policies.
+
+#### Cross-field validation
+
+Runtime validation also enforces rules that JSON Schema cannot express: unique widget IDs/source IDs/filter keys, declared `selection.filterKey` / `filterBindings[].filterKey` references, `filterField` only for `date-range` filters, `target: "body"` only for POST requests with an object body, chart `selection.labelField` matching the final segment of `binding.labels`, no duplicate query `paramName`s, no colliding body binding paths, no colliding data-mapping `targetPath`s, and declared mapping `sourceId`s.
+
+#### Credential warnings and security boundary
+
+Saved `DashboardConfig` must not contain credentials or customer authentication data. The SDK has **no authentication or authorization capability**.
+
+Credential checks are **advisory defense-in-depth only**. The runtime validator emits `CREDENTIAL_FIELD_FORBIDDEN` warnings (severity `warning`, `valid` remains `true`) only for request-related fields: `dataSources[].request.url` userinfo, request header names/values that look credential-like, and request body keys/values that look credential-like. It **never inspects keys or values inside `extensions`** because extensions are opaque. This heuristic cannot detect encoded/obfuscated secrets, custom header names, or secrets in arbitrary fields.
+
+Authoritative security lives outside the SDK: the Platform Backend must enforce authN/authZ, tenant isolation, secret scanning, and audit logging; customer apps attach credentials at runtime via an `HttpInterceptor` or backend proxy. `DashboardDataService.load()` continues to accept host-composed runtime headers. If a secret is ever committed, rotate it.
 
 ### Standalone contract artifacts for Studio and Platform Backend
 
 The SDK library build copies three standalone files into `dist/dashboard-sdk/schema/`:
 
 - `dashboard-config.schema.json` — self-contained JSON Schema draft 2020-12 (URN `$id: urn:universal-dashboard-sdk:dashboard-config:v1`, all `$defs` inline, local `$ref`s only).
-- `dashboard-config.fixtures.json` — language-neutral valid/invalid vectors for parity tests.
-- `dashboard-config.rules.md` — cross-field rules JSON Schema cannot express, extension limits, and safe-migration requirements.
+- `dashboard-config.fixtures.json` — language-neutral vectors (`valid`, `invalid`, `runtimeOnly`, `warningOnly`) for schema/runtime parity tests.
+- `dashboard-config.rules.md` — cross-field rules, extension limits, runtime/migration behavior, and safe-migration requirements.
 
-The future Platform Backend can consume these files directly with any draft-2020-12 validator (e.g. Python `jsonschema`) **without installing `dashboard-sdk` or any `@angular/*` peer**. Studio imports the TypeScript types from `dashboard-sdk`.
-
-### Security boundary
-
-Saved `DashboardConfig` must not contain credentials or customer authentication data. Any credential checks are **defense-in-depth only**, not a complete security boundary: the SDK has no authentication or authorization capability. The Platform Backend enforces authN/authZ, tenant isolation, secret scanning, and audit logging; customer apps attach credentials at runtime via an `HttpInterceptor` or backend proxy. `DashboardDataService.load()` continues to accept host-composed runtime headers.
-
-Runtime `validateDashboardConfig()` and `migrateDashboardConfig()` are intentionally deferred to a later stage; this release adds the contract types, canonical schema, standalone artifacts, and focused tests only.
+The future Platform Backend can consume these files directly with any draft-2020-12 validator (e.g. Python `jsonschema`) **without installing `dashboard-sdk` or any `@angular/*` peer**. Studio imports the TypeScript types and can use the opt-in validation/migration APIs from `dashboard-sdk`. Ajv is used only by SDK development/parity tests; it is not a runtime dependency of the validator.
