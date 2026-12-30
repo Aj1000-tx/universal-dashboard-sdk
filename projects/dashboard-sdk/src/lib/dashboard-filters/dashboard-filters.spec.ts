@@ -17,6 +17,21 @@ describe('DashboardFilters', () => {
     { key: 'applicationDate', label: 'Application date', type: 'date-range' },
   ];
 
+  it('distinguishes clearing from resetting defaults, including numeric zero', () => {
+    fixture.componentRef.setInput('filters', [
+      { key: 'minimum', label: 'Minimum', type: 'number', defaultValue: '0' },
+      { key: 'period', label: 'Period', type: 'date-range', defaultStart: '2026-10-01' },
+    ]);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.clear();
+    expect(component.selectedValues()['minimum']).toBeNull();
+    component.reset();
+    expect(component.selectedValues()).toEqual({
+      minimum: '0', period: { startDate: '2026-10-01', endDate: null },
+    });
+  });
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [DashboardFilters],

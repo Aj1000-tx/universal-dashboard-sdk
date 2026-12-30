@@ -18,6 +18,18 @@
       (themeColorsReset)="themeColorsReset.emit()"
       (layoutChange)="layoutChange.emit($event)"
     />
+    @for (key of dashboardSizes; track key) {
+      <div class="field">
+        <label class="field-label" [for]="'dashboard-' + key">{{ labels[key] }} (px)</label>
+        <div class="style-row">
+          <input #size class="field-input" type="number" [id]="'dashboard-' + key"
+            [min]="dashboardLimits[key][0]" [max]="dashboardLimits[key][1]" placeholder="Default"
+            [value]="layout()?.[key] ?? ''"
+            (change)="commitSize(key, size, true)" />
+          <button type="button" (click)="resetDashboardSize(key)">Reset</button>
+        </div>
+      </div>
+    }
   </section>
 
   <section class="section">
@@ -46,6 +58,43 @@
         <input type="checkbox" [checked]="draftVisible()" (change)="onVisibleChange($any($event.target).checked)" />
         <span class="field-label">Visible</span>
       </label>
+
+      <h4 class="section-title">Widget style</h4>
+      @for (key of colors; track key) {
+        <div class="field">
+          <label class="field-label" [for]="'widget-' + key">{{ labels[key] }} color</label>
+          <div class="style-row">
+            <input type="color" [attr.aria-label]="labels[key] + ' color picker'"
+              [value]="pickerValue(selectedWidget()?.style?.[key])"
+              (input)="setStyle(key, $any($event.target).value)" />
+            <input #color class="field-input" type="text" [id]="'widget-' + key"
+              placeholder="#336699" [value]="selectedWidget()?.style?.[key] ?? ''"
+              (change)="commitColor(key, color)" (keydown.enter)="color.blur()" />
+            <button type="button" (click)="setStyle(key, null)">Reset</button>
+          </div>
+        </div>
+      }
+      @for (key of widgetSizes; track key) {
+        <div class="field">
+          <label class="field-label" [for]="'widget-' + key">{{ labels[key] }} (px)</label>
+          <div class="style-row">
+            <input #size class="field-input" type="number" [id]="'widget-' + key"
+              [min]="widgetLimits[key][0]" [max]="widgetLimits[key][1]" placeholder="Default"
+              [value]="selectedWidget()?.style?.[key] ?? ''"
+              (change)="commitSize(key, size, false)" />
+            <button type="button" (click)="setStyle(key, null)">Reset</button>
+          </div>
+        </div>
+      }
+      <label class="field">
+        <span class="field-label">Shadow</span>
+        <select #shadow class="field-input" id="widget-shadow" [value]="selectedWidget()?.style?.shadow ?? ''"
+          (change)="setStyle('shadow', shadow.value)">
+          <option value="">Default</option>
+          @for (name of shadows; track name) { <option [value]="name">{{ name }}</option> }
+        </select>
+      </label>
+      <button type="button" (click)="widgetStyleChange.emit({})">Reset widget style</button>
 
       <studio-widget-layout-editor
         [widget]="selectedWidget()!"

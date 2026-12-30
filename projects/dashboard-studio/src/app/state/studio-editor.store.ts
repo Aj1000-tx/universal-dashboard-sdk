@@ -1,6 +1,8 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
+  dashboardDefaults, validateDashboardConfig,
   DASHBOARD_CONFIG_SCHEMA_VERSION,
+  DASHBOARD_SIZE_LIMITS, isPixelSize, type DashboardWidgetStyle,
   type DashboardBreakpoint,
   type DashboardBreakpointLayout,
   type DashboardConfig,
@@ -14,6 +16,23 @@ import {
   type DashboardWidgetLayout,
   type DashboardWidgetType,
 } from 'dashboard-sdk';
+
+export interface CanvasEdit {
+  source: DashboardConfig;
+  target: WidgetLayoutTarget;
+  placement: Required<DashboardGridPlacement>;
+  item: { id: string } | { type: DashboardWidgetType };
+}
+
+export function canvasLayout(config: DashboardConfig, target: WidgetLayoutTarget): DashboardResponsiveLayout {
+  const layout = config.layout;
+  const columns = target === 'base' ? undefined : layout?.breakpoints?.[target]?.columns;
+  return {
+    ...layout,
+    ...(!columns && !layout?.columns ? { columns: 2 } : {}),
+    rowHeight: layout?.rowHeight ?? 120,
+  };
+}
 
 export type StudioPreviewBreakpoint = 'auto' | DashboardBreakpoint;
 export type WidgetLayoutTarget = 'base' | DashboardBreakpoint;
@@ -33,6 +52,9 @@ export type ThemeColorKey = (typeof THEME_COLOR_KEYS)[number];
 export const BREAKPOINT_KEYS = ['small', 'medium', 'large'] as const satisfies readonly DashboardBreakpoint[];
 
 export interface DashboardLayoutPatch {
+  readonly rowHeight?: number | null;
+  readonly rowSpacing?: number | null;
+  readonly padding?: number | null;
   readonly columns?: number | null;
   readonly gap?: string | null;
   readonly breakpoints?: Partial<Record<DashboardBreakpoint, DashboardBreakpointLayout | null>>;
@@ -350,6 +372,16 @@ export function createDefaultDashboardConfig(): DashboardConfig {
   };
 }
 
+export interface DashboardRecord {
+  id: string;
+  name: string;
+  description: string | null;
+  config: DashboardConfig;
+  is_published: boolean;
+  published_at: string | null;
+  updated_at: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class StudioEditorStore {
   private readonly past = signal<EditorSnapshot[]>([]);
@@ -357,7 +389,34 @@ export class StudioEditorStore {
 
   readonly config = signal<DashboardConfig>(createDefaultDashboardConfig());
   readonly selectedWidgetId = signal<string | null>(null);
-  readonly dirty = signal(false);
+  readonly activeDashboardId = signal<string | null>(null);
+  readonly activeDashboardName = signal('');
+  readonly activeDescription = signal('');
+  readonly isPublished = signal(false);
+  readonly loadRevision = signal(0);
+  private readonly savedConfig = signal(JSON.stringify(this.config()));
+  readonly hasUnsavedChanges = computed(() => JSON.stringify(this.config()) !== this.savedConfig());
+  readonly dirty = this.hasUnsavedChanges;
+
+  markSaved(record: DashboardRecord): void {
+    this.activeDashboardId.set(record.id);
+    this.activeDashboardName.set(record.name);
+    this.activeDescription.set(record.description ?? '');
+    this.isPublished.set(record.is_published);
+    this.savedConfig.set(JSON.stringify(record.config));
+  }
+
+  loadDashboard(record: DashboardRecord): void {
+    const config = cloneConfig(record.config);
+    this.config.set(config);
+    this.past.set([]);
+    this.future.set([]);
+    this.selectedWidgetId.set(config.widgets[0]?.id ?? null);
+    this.previewFilterValues.set(dashboardDefaults(config.filters ?? []));
+    this.previewBreakpoint.set('auto');
+    this.markSaved(record);
+    this.loadRevision.update(n => n + 1);
+  }
   readonly previewFilterValues = signal<DashboardFilterValues>({});
   /** Studio-only preview width selection; never serialized into DashboardConfig. */
   readonly previewBreakpoint = signal<StudioPreviewBreakpoint>('auto');
@@ -382,7 +441,24 @@ export class StudioEditorStore {
     this.config.set(createDefaultDashboardConfig());
     this.selectedWidgetId.set(null);
     this.previewFilterValues.set({});
-    this.dirty.set(false);
+    this.activeDashboardId.set(null);
+    this.activeDashboardName.set('');
+    this.activeDescription.set('');
+    this.isPublished.set(false);
+    this.savedConfig.set(JSON.stringify(this.config()));
+  }
+
+  configureFilters(next: DashboardConfig): boolean {
+    if (!validateDashboardConfig(next).valid) return false;
+    this.commitIfChanged(() => next, this.selectedWidgetId());
+    this.previewFilterValues.set(dashboardDefaults(next.filters ?? []));
+    return true;
+  }
+
+  private restoreFilters(next: DashboardConfig): void {
+    if (JSON.stringify(next.filters) !== JSON.stringify(this.config().filters)) {
+      this.previewFilterValues.set(dashboardDefaults(next.filters ?? []));
+    }
   }
 
   setPreviewFilterValues(values: DashboardFilterValues): void {
@@ -398,7 +474,7 @@ export class StudioEditorStore {
     // Import is an explicit user action: record one undo step and clear redo.
     const next: DashboardConfig = { ...cloneConfig(config), schemaVersion: DASHBOARD_CONFIG_SCHEMA_VERSION };
     this.commit(() => next, next.widgets[0]?.id ?? null);
-    this.previewFilterValues.set({});
+    this.previewFilterValues.set(dashboardDefaults(next.filters ?? []));
   }
 
   selectWidget(id: string | null): void {
@@ -417,6 +493,12 @@ export class StudioEditorStore {
     if (!widget) return false;
     this.selectedWidgetId.set(widget.id);
     return true;
+  }
+
+  addQuestionWidget(widget: DashboardWidget): void {
+    const id = uniqueId(widget.type, new Set(this.widgets().map(item => item.id)));
+    // Omit explicit coordinates so the renderer auto-places into free grid space at each breakpoint.
+    this.commit(current => ({ ...current, widgets: [...current.widgets, { ...widget, id }] }), id);
   }
 
   addWidget(type: DashboardWidgetType): DashboardWidget | null {
@@ -442,6 +524,34 @@ export class StudioEditorStore {
     return true;
   }
 
+  applyCanvasEdit({ source, target, placement, item }: CanvasEdit): boolean {
+    if (source !== this.config()) return false;
+    const layout = canvasLayout(source, target);
+    const breakpoint = target === 'base' ? undefined : layout.breakpoints?.[target];
+    const columns = breakpoint?.columns ?? layout.columns;
+    const { column, row, columnSpan, rowSpan } = placement;
+    if (!columns || (target !== 'base' && !breakpoint) ||
+        ![column, row, columnSpan, rowSpan].every(n => Number.isSafeInteger(n) && n > 0) ||
+        column + columnSpan - 1 > columns || !Number.isSafeInteger(row + rowSpan)) return false;
+
+    const widgets = [...source.widgets];
+    let index: number;
+    if ('type' in item) {
+      if (!SUPPORTED_WIDGET_TYPES.includes(item.type)) return false;
+      index = widgets.length;
+      widgets.push(createDefaultWidget(item.type, uniqueId(item.type, new Set(widgets.map(w => w.id)))));
+    } else {
+      index = widgets.findIndex(w => w.id === item.id && w.visible !== false);
+      if (index < 0) return false;
+    }
+    const widget = widgets[index];
+    const next = { ...widget.layout };
+    if (target === 'base') Object.assign(next, placement);
+    else next.responsive = { ...next.responsive, [target]: { ...placement } };
+    widgets[index] = { ...widget, layout: next };
+    return this.commitIfChanged(() => ({ ...source, layout, widgets }), widget.id);
+  }
+
   duplicateWidget(id: string): DashboardWidget | null {
     const current = this.config();
     const index = current.widgets.findIndex((widget) => widget.id === id);
@@ -449,6 +559,15 @@ export class StudioEditorStore {
     const source = current.widgets[index];
     const existing = new Set(current.widgets.map((widget) => widget.id));
     const copy: DashboardWidget = { ...cloneConfig({ ...current, widgets: [source] }).widgets[0], id: uniqueId(source.type, existing) };
+    // Let grid auto-placement find space for a copy, retaining its spans and styling.
+    if (copy.layout) {
+      for (const placement of [copy.layout, ...Object.values(copy.layout.responsive ?? {})]) {
+        if (placement) {
+          delete placement.column;
+          delete placement.row;
+        }
+      }
+    }
     const nextWidgets = [...current.widgets.slice(0, index + 1), copy, ...current.widgets.slice(index + 1)];
     this.commit(() => ({ ...current, widgets: nextWidgets }), copy.id);
     return copy;
@@ -585,6 +704,11 @@ export class StudioEditorStore {
     return this.commitIfChanged((current) => {
       const next: DashboardConfig = { ...current };
       const layout: DashboardResponsiveLayout = { ...current.layout };
+      for (const key of Object.keys(DASHBOARD_SIZE_LIMITS) as (keyof typeof DASHBOARD_SIZE_LIMITS)[]) {
+        const value = patch[key];
+        if (value === null) delete layout[key];
+        else if (isPixelSize(value, DASHBOARD_SIZE_LIMITS[key])) layout[key] = value;
+      }
       if (patch.columns !== undefined) {
         if (patch.columns === null) delete layout.columns;
         else layout.columns = patch.columns;
@@ -609,6 +733,21 @@ export class StudioEditorStore {
       else delete next.layout;
       return next;
     }, this.selectedWidgetId());
+  }
+
+  setWidgetStyle(style: DashboardWidgetStyle): boolean {
+    const id = this.selectedWidgetId();
+    if (!id) return false;
+    return this.commitIfChanged(current => ({
+      ...current,
+      widgets: current.widgets.map(widget => {
+        if (widget.id !== id) return widget;
+        const next = { ...widget };
+        if (Object.keys(style).length) next.style = { ...style };
+        else delete next.style;
+        return next;
+      }),
+    }), id);
   }
 
   updateWidgetLayout(
@@ -702,9 +841,9 @@ export class StudioEditorStore {
     const previous = past[past.length - 1];
     this.past.set(past.slice(0, -1));
     this.future.update((future) => [{ config: cloneConfig(this.config()), selectedWidgetId: this.selectedWidgetId() }, ...future].slice(0, HISTORY_LIMIT));
+    this.restoreFilters(previous.config);
     this.config.set(cloneConfig(previous.config));
     this.selectedWidgetId.set(this.resolveSelection(previous.config, previous.selectedWidgetId));
-    this.dirty.set(this.past().length > 0);
     return true;
   }
 
@@ -714,9 +853,9 @@ export class StudioEditorStore {
     const next = future[0];
     this.future.set(future.slice(1));
     this.past.update((past) => [...past, { config: cloneConfig(this.config()), selectedWidgetId: this.selectedWidgetId() }].slice(-HISTORY_LIMIT));
+    this.restoreFilters(next.config);
     this.config.set(cloneConfig(next.config));
     this.selectedWidgetId.set(this.resolveSelection(next.config, next.selectedWidgetId));
-    this.dirty.set(true);
     return true;
   }
 
@@ -739,7 +878,6 @@ export class StudioEditorStore {
     this.future.set([]);
     this.config.set(next);
     this.selectedWidgetId.set(this.resolveSelection(next, nextSelectedId));
-    this.dirty.set(true);
   }
 
   private resolveSelection(config: DashboardConfig, preferredId: string | null): string | null {

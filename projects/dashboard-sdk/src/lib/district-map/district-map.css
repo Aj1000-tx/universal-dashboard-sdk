@@ -3,18 +3,18 @@
 .uds-district-map {
   display: block;
   min-width: 0;
-  padding: 1.25rem 1.5rem;
-  border: 1px solid var(--uds-dashboard-border, #e2e8f0);
-  border-radius: 0.75rem;
-  background: var(--uds-dashboard-surface, #fff);
+  padding: var(--uds-widget-padding, 1.25rem 1.5rem);
+  border: var(--uds-widget-borderWidth, 1px) solid var(--uds-dashboard-border, #e2e8f0);
+  border-radius: var(--uds-widget-borderRadius, 0.75rem);
+  background-color: var(--uds-dashboard-surface, #fff);
   color: var(--uds-dashboard-text, #0f172a);
-  box-shadow: 0 2px 8px rgb(15 23 42 / 6%);
+  box-shadow: var(--uds-widget-shadow, 0 2px 8px rgb(15 23 42 / 6%));
 }
 
 .uds-district-map__title {
   margin: 0 0 1.25rem;
   color: var(--uds-dashboard-muted-text, #334155);
-  font-size: 1rem;
+  font-size: var(--uds-widget-titleFontSize, 1rem);
   font-weight: 600;
 }
 
@@ -26,13 +26,13 @@
   overflow: hidden;
   border: 1px solid var(--uds-dashboard-border, #e2e8f0);
   border-radius: 0.5rem;
-  background: var(--uds-dashboard-background, #f8fafc);
+  background-color: var(--uds-dashboard-background, #f8fafc);
 }
 
 .uds-district-map__canvas {
   width: 100%;
   height: 100%;
-  background: var(--uds-dashboard-background, #f8fafc);
+  background-color: var(--uds-dashboard-background, #f8fafc);
 }
 
 .uds-district-map__legend {
@@ -42,7 +42,7 @@
   gap: 1rem 1.5rem;
   margin-top: 0.875rem;
   color: var(--uds-dashboard-muted-text, #475569);
-  font-size: 0.75rem;
+  font-size: var(--uds-widget-fontSize, 0.75rem);
 }
 
 .uds-district-map__legend-ramp,
@@ -76,7 +76,7 @@
   margin: 0;
   padding: 1rem;
   color: var(--uds-dashboard-muted-text, #64748b);
-  font-size: 0.875rem;
+  font-size: var(--uds-widget-fontSize, 0.875rem);
   text-align: center;
   pointer-events: none;
 }
@@ -101,10 +101,10 @@
   padding: 0.375rem 0.5rem;
   border: 1px solid var(--uds-dashboard-border, #cbd5e1);
   border-radius: 0.5rem;
-  background: var(--uds-dashboard-surface, rgb(255 255 255 / 96%));
+  background-color: var(--uds-dashboard-surface, rgb(255 255 255 / 96%));
   color: var(--uds-dashboard-text, #0f172a);
   box-shadow: 0 2px 6px rgb(15 23 42 / 16%);
-  font-size: 0.6875rem;
+  font-size: var(--uds-widget-fontSize, 0.6875rem);
   line-height: 1.45;
 }
 
@@ -121,7 +121,7 @@
 
 .uds-district-map__tooltip-name {
   color: var(--uds-dashboard-text, #1e293b);
-  font-size: 0.875rem;
+  font-size: var(--uds-widget-fontSize, 0.875rem);
 }
 
 .uds-district-map__tooltip-value {
@@ -134,7 +134,7 @@
 
 @media (max-width: 30rem) {
   .uds-district-map {
-    padding: 1rem 1.125rem;
+    padding: var(--uds-widget-padding, 1rem 1.125rem);
   }
 
 }

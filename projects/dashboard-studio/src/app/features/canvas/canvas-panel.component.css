@@ -12,7 +12,7 @@
 }
 
 .empty-state {
-  min-height: 280px;
+  min-height: 5rem;
   border: 1px dashed #bfd0e3;
   border-radius: 8px;
   background: #fff;
@@ -38,6 +38,8 @@
 }
 
 .widget-list {
+  max-height: 12rem;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -189,3 +191,39 @@
     justify-content: flex-start;
   }
 }
+
+.stage { position: relative; isolation: isolate; }
+.edit-toggle, .grip {
+  border: 1px solid #fff;
+  border-radius: 5px;
+  background: #1659a7;
+  color: white;
+  font: 600 12px system-ui;
+}
+.edit-toggle { padding: 7px 12px; cursor: pointer; }
+.empty-state.drop-ready { border-color: #1659a7; background: #eaf3ff; }
+.edit-info { min-height: 3.5rem; box-sizing: border-box; font-size: 0.8rem; padding: 8px 12px; background: #eaf3ff; color: #174278; }
+.grid-space { background: #f6faff; }
+.overlay, .frame, .ghost, .cell {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.overlay { z-index: 1100; }
+.cell { outline: 1px dashed #6983a980; outline-offset: -1px; }
+.frame.chosen { outline: 2px solid #1659a7; border-radius: 5px; }
+.grip {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  width: 16px;
+  height: 16px;
+}
+.move { left: 8px; top: -8px; width: auto; height: 22px; cursor: grab; }
+.move:active { cursor: grabbing; }
+.width { top: 50%; right: -6px; cursor: ew-resize; }
+.height { bottom: -6px; left: 50%; cursor: ns-resize; }
+.both { bottom: -6px; right: -6px; cursor: nwse-resize; }
+.ghost { background: #15895a26; outline: 2px solid #15895a; }
+.ghost.invalid { background: #dc262626; outline-color: #b91c1c; }

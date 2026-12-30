@@ -402,6 +402,16 @@ export class DistrictMap implements AfterViewInit, OnChanges, OnDestroy {
       return 'District map no-data color must be non-empty.';
     }
 
+    // These values feed both a gradient and SVG fill attributes. Accept only
+    // literal colors, never secondary image layers or deferred URL references.
+    if ([...colors, this.noDataColor()].some(color =>
+      !/^[a-z0-9#.,%+() /-]+$/i.test(color) ||
+      /(?:url|var|attr|env|image|image-set) *\(/i.test(color) ||
+      (typeof CSS !== 'undefined' && CSS.supports && !CSS.supports('color', color))
+    )) {
+      return 'District map colors must be literal CSS colors.';
+    }
+
     const selectedId = this.selectedDistrictId();
     if (selectedId !== null && !ids.has(selectedId)) {
       return `Selected district ID "${selectedId}" does not exist in the GeoJSON.`;

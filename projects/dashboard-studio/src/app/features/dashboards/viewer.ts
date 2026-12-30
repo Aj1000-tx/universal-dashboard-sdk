@@ -1,0 +1,92 @@
+import { DatePipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { catchError, of, switchMap } from 'rxjs';
+import { DashboardRenderer, dashboardDefaults, validateDashboardConfig } from 'dashboard-sdk';
+import { platformBase } from '../../backend-status';
+import { StudioEditorStore, type DashboardRecord } from '../../state/studio-editor.store';
+import { LiveQuestions } from '../questions/live-questions';
+import { questionId } from '../questions/visualization';
+import { DynamicOptions, withOptions } from '../filters/dynamic-options';
+
+@Component({
+  selector: 'published-viewer',
+  imports: [DashboardRenderer, DatePipe],
+  providers: [StudioEditorStore, LiveQuestions, DynamicOptions],
+  styles: `
+    :host { display:block; background:#f1f5fa; min-height:100vh; padding:3vw; color:#102c49 }
+    main { max-width:1500px; margin:auto }
+    header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:24px }
+    header div { flex:1; min-width:240px; overflow-wrap:anywhere }
+    small { color:#546880 }
+    button, a { color:#174b8e; background:white; padding:10px 16px; border:1px solid #bccde0; border-radius:7px; cursor:pointer; font:inherit }
+    [role=status] { padding:10px; background:#fff6d5 }
+  `,
+  template: `
+    <main>
+      @if (record(); as r) {
+        <header>
+          <div><h1>{{ r.name }}</h1><p>{{ r.description }}</p>
+            <small>Published {{ r.published_at | date:'medium' }} &middot; Updated {{ r.updated_at | date:'medium' }}</small>
+          </div>
+          <button id="reset-filters" (click)="reset()">Reset Filters</button>
+          <a [href]="'/?edit=' + r.id">Open in Studio</a>
+        </header>
+        @for (f of config().filters; track f.key) {
+          @if (options.states()[f.key]?.message; as message) { <p role="status">{{ f.label }} &middot; {{ message }}</p> }
+        }
+        @for (w of store.widgets(); track w.id) {
+          @if (notice(w); as message) { <p role="status">{{ w.title }} &middot; {{ message }}</p> }
+        }
+        <uds-dashboard-renderer [config]="config()" [data]="live.data()" [filterValues]="store.previewFilterValues()"
+          (filterValuesChange)="store.setPreviewFilterValues($event)" />
+      } @else { <p role="status">{{ message() }}</p> }
+    </main>
+  `,
+})
+export class Viewer {
+  readonly live = inject(LiveQuestions);
+  readonly store = inject(StudioEditorStore);
+  readonly options = inject(DynamicOptions);
+  readonly record = signal<DashboardRecord | null>(null);
+  readonly message = signal('Loading dashboard...');
+  readonly config = computed(() => {
+    const base = this.store.config();
+    return { ...base, filters: withOptions(base.filters ?? [], this.options.states()),
+      widgets: base.widgets.filter(w => !this.notice(w)) };
+  });
+
+  notice(widget: Parameters<typeof questionId>[0]) {
+    const id = questionId(widget);
+    if (!id) return '';
+    const state = this.live.states()[id];
+    if (state?.post) return 'POST requires confirmation in Studio.';
+    return state?.data ? '' : state?.message || 'Refreshing...';
+  }
+
+  constructor() {
+    const http = inject(HttpClient);
+    inject(ActivatedRoute).paramMap.pipe(switchMap(params => {
+      this.record.set(null);
+      this.store.newDashboard();
+      const id = params.get('id') ?? '';
+      return /^[a-f0-9]{32}$/.test(id)
+        ? http.get<DashboardRecord>(platformBase() + '/api/published/' + id)
+          .pipe(catchError(error => {
+            this.message.set(error.status === 404 ? 'Published dashboard not found or unpublished' : 'Dashboard unavailable. Check the backend.');
+            return of(null);
+          })) : of(null);
+    }), takeUntilDestroyed()).subscribe(record => {
+      if (record && validateDashboardConfig(record.config).valid) {
+        this.store.loadDashboard(record);
+        this.record.set(record);
+      } else if (record || this.message() === 'Loading dashboard...') {
+        this.message.set('Published dashboard not found or unpublished');
+      }
+    });
+  }
+
+  reset() { this.store.setPreviewFilterValues(dashboardDefaults(this.store.config().filters ?? [])); }
+}

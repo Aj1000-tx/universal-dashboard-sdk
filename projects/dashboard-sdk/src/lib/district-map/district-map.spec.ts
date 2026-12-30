@@ -338,6 +338,13 @@ describe('DistrictMap', () => {
     );
   });
 
+  it('rejects URL layers before constructing a gradient or SVG fill', () => {
+    fixture.componentRef.setInput('colors', ['red), url(https://invalid.example), linear-gradient(blue']);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.errorMessage()).toContain('literal CSS colors');
+    expect(fixture.componentInstance.colorRamp()).not.toContain('url(');
+  });
+
   it('renders the configured palette and no-data color in the legend and map styles', () => {
     const greenColors = ['#dcfce7', '#86efac', '#4ade80', '#16a34a', '#14532d'];
     fixture.componentRef.setInput('colors', greenColors);

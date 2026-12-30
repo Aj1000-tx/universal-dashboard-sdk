@@ -89,3 +89,22 @@
   margin: -0.25rem 0 0.75rem;
   color: #a12a2a;
 }
+
+.style-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.style-row .field-input {
+  min-width: 0;
+}
+
+button {
+  border: 1px solid #c7d5e5;
+  background: white;
+  color: #334e68;
+  padding: 0.45rem;
+  border-radius: 6px;
+  cursor: pointer;
+}

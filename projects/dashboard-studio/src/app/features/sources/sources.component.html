@@ -1,0 +1,125 @@
+<main>
+  <aside>
+    <h2>Data Sources</h2>
+    <button class="primary" id="add-source" [disabled]="busy()" (click)="open(undefined, true)">+ Add Data Source</button>
+    <button [disabled]="busy()" (click)="refresh()">Refresh</button>
+    @for (item of sources; track item.id) {
+      <button class="entry" [class.active]="current?.id === item.id" [disabled]="busy()" (click)="open(item)">
+        <strong>{{ item.name }}</strong>
+        <small>{{ item.kind }} &middot; {{ item.session ? 'Saved' : 'Re-enter private values' }}</small>
+      </button>
+    } @empty {
+      @if (!busy()) { <p>No saved connections yet.</p> }
+    }
+  </aside>
+  <section>
+    <div role="status" [class.error]="failed()">{{ busy() ? 'Working...' : message() }}</div>
+    <fieldset [disabled]="busy()">
+    @if (editing) {
+      <h2>{{ current ? 'Edit connection' : 'New connection' }}</h2>
+      <p>Use authorized read-only destinations. Only public settings are saved. Re-enter passwords, headers, parameters and body on every edit or backend restart.</p>
+      @if (form.kind === 'postgresql') {
+        <p>Local demo &middot; dashboard_synthetic on 127.0.0.1:55432 &middot; user dashboard_reader</p>
+      }
+      @if (form.kind === 'rest') {
+        <p>Use a URL on the platform allowlist. Put tokens in masked header values. POST requests require confirmation.</p>
+      }
+      <div class="fields">
+        <label>Display name<input id="source-name" [(ngModel)]="form.name" maxlength="100"></label>
+        <label>Provider<select id="source-kind" [disabled]="!!current" [ngModel]="form.kind" (ngModelChange)="changeKind($event)">
+          <option value="postgresql">PostgreSQL</option><option value="mariadb">MariaDB</option>
+          <option value="mysql">MySQL</option><option value="rest">REST API</option>
+        </select></label>
+        @if (form.kind === 'rest') {
+          <label>Method<select id="method" [(ngModel)]="form.method"><option>GET</option><option>POST</option></select></label>
+          <label>Endpoint without credentials or query<input id="endpoint" [(ngModel)]="form.url"></label>
+          @if (form.method === 'POST') {
+            <label>Optional JSON body<input type="password" autocomplete="new-password" id="body" [(ngModel)]="body"></label>
+          }
+        } @else {
+          <label>Host<input id="host" [(ngModel)]="form.host"></label>
+          <label>Port<input type="number" id="port" min="1" max="65535" [(ngModel)]="form.port"></label>
+          <label>Database<input id="database" [(ngModel)]="form.database"></label>
+          <label>Username<input id="username" [(ngModel)]="form.username"></label>
+          <label>Password<input id="password" type="password" autocomplete="new-password" [(ngModel)]="password"></label>
+        }
+        <label>Timeout in seconds<input id="timeout" type="number" min="1" max="15" [(ngModel)]="form.timeout"></label>
+      </div>
+      @if (form.kind === 'rest') {
+        @for (group of [params, headers]; track group) {
+          <h3>{{ group === headers ? 'Request headers' : 'Query parameters' }}</h3>
+          @for (pair of group; track pair; let i = $index) {
+            <div class="pair">
+              <input aria-label="Key" placeholder="Name" [(ngModel)]="pair.key">
+              <input aria-label="Private value" placeholder="Value" type="password" autocomplete="new-password" [(ngModel)]="pair.value">
+              <button (click)="group.splice(i, 1)">Remove</button>
+            </div>
+          }
+          <button (click)="group.push({key:'',value:''})">Add {{ group === headers ? 'header' : 'parameter' }}</button>
+        }
+        <label>Response path<input id="path" placeholder="Optional, e.g. data.records" [(ngModel)]="form.path" list="paths"></label>
+      }
+      <div class="actions">
+        <button id="test" (click)="run('test')">Test Connection</button>
+        <button class="primary" id="save" [disabled]="!form.name.trim()" (click)="save()">Save connection</button>
+        <button (click)="open(current)">Cancel</button>
+      </div>
+    } @else if (current; as item) {
+      <h2>{{ item.name }}</h2>
+      <p>{{ item.kind === 'rest' ? item.method + ' ' + item.url : item.kind + ' / ' + item.host + ':' + item.port + ' / ' + item.database }}</p>
+      @if (!item.session) { <p class="error">Session ended. Edit and save to re-enter private values.</p> }
+      <div class="actions">
+        <button id="test" [disabled]="!item.session" (click)="run('test')">Test Connection</button>
+        @if (item.kind === 'rest') {
+          <button class="primary" id="preview" [disabled]="!item.session" (click)="run('preview')">Preview {{ item.method }}</button>
+        } @else {
+          <button class="primary" id="schemas" [disabled]="!item.session" (click)="run('schemas')">Discover schemas</button>
+        }
+        <button id="edit" (click)="open(item, true)">Edit</button>
+        <button class="error" id="delete" (click)="remove(item)">Delete</button>
+      </div>
+      @if (schemas.length) {
+        <div class="fields">
+          <label>Schema<select id="schema" [(ngModel)]="schema" (change)="run('tables')">
+            <option disabled value="">Select schema</option>
+            @for (s of schemas; track s) { <option [value]="s">{{ s }}</option> }
+          </select></label>
+          @if (tables.length) {
+            <label>Table<select id="table" [(ngModel)]="table" (change)="run('columns')">
+              <option disabled value="">Select table</option>
+              @for (t of tables; track t) { <option [value]="t">{{ t }}</option> }
+            </select></label>
+          }
+        </div>
+      }
+      @if (columns.length) {
+        <h3>Columns</h3>
+        @for (c of columns; track c.name) { <code>{{ c.name }} &middot; {{ c.type }}</code> }
+        <div><button id="preview" (click)="run('preview')">Preview up to 50 rows</button></div>
+      }
+      @if (rows; as records) {
+        <h3>{{ records.length }} records</h3>
+        <div class="scroll"><table>
+          <thead><tr>@for (c of columns; track c.name) { <th>{{ c.name }}</th> }</tr></thead>
+          <tbody>@for (row of records; track $index) {
+            <tr>@for (c of columns; track c.name) { <td>{{ row[c.name] }}</td> }</tr>
+          }</tbody>
+        </table></div>
+      }
+    } @else {
+      <h2>Connect a data source</h2>
+      <p>Select a connection or add a database or REST API. Your dashboard draft stays open.</p>
+    }
+    @if (selected !== undefined) {
+      <h3>Response preview</h3>
+      <label>Inspect path<select id="response-path" [ngModel]="form.path" (ngModelChange)="selectPath($event)">
+        <option value="">Root</option>
+        @for (path of paths; track path) { <option [value]="path">{{ path }}</option> }
+      </select></label>
+      <datalist id="paths">@for (path of paths; track path) { <option [value]="path"></option> }</datalist>
+      @if (fields.length) { <p>Fields &middot; {{ fields.join(', ') }}</p> }
+      <pre>{{ selected | json }}</pre>
+    }
+    </fieldset>
+  </section>
+</main>

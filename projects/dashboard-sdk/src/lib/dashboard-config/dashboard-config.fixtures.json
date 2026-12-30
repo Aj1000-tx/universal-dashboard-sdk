@@ -3,6 +3,38 @@
   "description": "Language-neutral DashboardConfig v1 validation vectors shared by the SDK, Dashboard Studio, and the Platform Backend. Structural checks belong in dashboard-config.schema.json; cross-field rules, extension limits, and safe migration requirements are documented in dashboard-config.rules.md.",
   "valid": [
     {
+      "name": "legacy-visual-overrides",
+      "config": {
+        "title": "Visual",
+        "layout": {
+          "rowHeight": 80,
+          "padding": 0,
+          "rowSpacing": 12
+        },
+        "widgets": [
+          {
+            "id": "kpi",
+            "type": "statistic-card",
+            "title": "Sales",
+            "binding": {
+              "value": "sales"
+            },
+            "style": {
+              "backgroundColor": "#abcd",
+              "textColor": "navy",
+              "borderColor": "#112233",
+              "borderWidth": 0,
+              "borderRadius": 12,
+              "padding": 8,
+              "fontSize": 18,
+              "titleFontSize": 22,
+              "shadow": "medium"
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "legacy-unversioned-minimal",
       "config": {
         "title": "Legacy Minimal",
@@ -365,6 +397,41 @@
     }
   ],
   "invalid": [
+    {
+      "name": "unsafe-visual-overrides",
+      "config": {
+        "title": "Visual",
+        "layout": {
+          "rowHeight": 0,
+          "rowSpacing": 257
+        },
+        "widgets": [
+          {
+            "id": "kpi",
+            "type": "statistic-card",
+            "title": "Sales",
+            "binding": {
+              "value": "sales"
+            },
+            "style": {
+              "backgroundColor": "url(https://invalid.example)",
+              "shadow": "evil",
+              "padding": -1,
+              "fontSize": 12.5
+            }
+          }
+        ]
+      },
+      "expectedCodes": [
+        "pattern",
+        "enum",
+        "minimum",
+        "maximum"
+      ],
+      "expectedRuntimeCodes": [
+        "INVALID_VALUE"
+      ]
+    },
     {
       "name": "missing-title",
       "expectedCodes": [
