@@ -52,5 +52,7 @@ class Sources:
         with self.lock:
             self.one(key)
             with self.transaction() as db:
+                if db.execute("SELECT 1 FROM saved_questions WHERE source_id=? LIMIT 1", (key,)).fetchone():
+                    raise HTTPException(409, "This connection is used by saved questions.")
                 db.execute("DELETE FROM data_sources WHERE id=?", (key,))
             self.sessions.pop(key, None)

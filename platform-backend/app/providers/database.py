@@ -26,6 +26,10 @@ def connection(source: Source):
     try:
         with engine.connect() as conn:
             if not pg:
+                if source.kind == "mariadb":
+                    conn.exec_driver_sql("SET SESSION max_statement_time = %s", (source.timeout,))
+                else:
+                    conn.exec_driver_sql("SET SESSION max_execution_time = %s", (source.timeout * 1000,))
                 conn.exec_driver_sql("START TRANSACTION READ ONLY")
             yield conn
     finally:

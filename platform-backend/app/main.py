@@ -8,11 +8,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.api.questions import question_routes
 from app.api.routes import routes
 from app.api.sources import source_routes
 from app.providers.source import SourceError
 from app.core.config import Settings
 from app.storage.metadata import MetadataStore
+from app.storage.sources import Sources
 
 VERSION = "0.1.0"
 
@@ -52,14 +54,19 @@ def create_app(settings: Settings) -> FastAPI:
         return JSONResponse({"detail": str(error)}, status_code=400)
 
     @api.exception_handler(RequestValidationError)
-    async def invalid(_, error):
+    async def invalid(request, error):
+        if request.url.path.startswith("/api/questions"):
+            return JSONResponse({"detail": "Check the selected fields, grouping, filters and row limit (1 to 1,000)."},
+                                status_code=422)
         return JSONResponse({"detail": "Check required settings, port and timeout."}, status_code=422)
 
     @api.exception_handler(sqlite3.Error)
     async def storage_error(_, error):
         return JSONResponse({"detail": "Local metadata storage unavailable."}, status_code=503)
 
-    api.include_router(source_routes(settings))
+    sources = Sources(settings.db)
+    api.include_router(source_routes(settings, sources))
+    api.include_router(question_routes(settings, sources))
     api.include_router(routes(settings, store, VERSION))
     return api
 

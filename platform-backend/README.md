@@ -1,8 +1,9 @@
 # Universal Dashboard Platform API
 
 Dashboard Studio uses this local API for connection management, metadata discovery
-and bounded previews. The dashboard editor still renders mock data. No connection
-settings are mapped into DashboardConfig or the SDK's request bindings.
+and visual questions. The dashboard editor combines mock widgets with fresh
+question results. DashboardConfig stores only SDK bindings to question IDs
+and result positions, without credentials, filter literals or result rows.
 
 ## Windows development
 
@@ -171,3 +172,39 @@ Python 3.13.15 with bundled SQLite 3.50.4. Runtime dependencies are FastAPI
 pytest 9.2.0 and HTTPX 0.29.0. requirements.txt pins the complete Windows
 environment including transitive dependencies. Starlette currently emits a
 deprecation warning for HTTPX in its test client.
+
+## Visual questions
+
+Start the backend, synthetic data services and Studio as above. Save a PostgreSQL
+connection and a GET connection before opening Questions.
+
+1. Choose the PostgreSQL connection, public and district_sales. Select district,
+   click + Aggregation and choose SUM and sales. The checked field becomes
+   the grouping key. Sort by district and run. Expect East 15940, North 15260,
+   South 15600 and West 16280 from all 80 records.
+2. Choose a title and Bar chart, then Add to Dashboard. This saves the query
+   definition locally. The SDK grid auto-places the new widget. Refresh in
+   the widget list to re-run it. Use Edit layout to move or resize.
+3. For REST select the saved connection and Inspect response. Choose data.records,
+   district and sales, then Run Query. Choose Data table and add it alongside
+   the chart. Aggregates here cover only the local response sample. Arrays
+   are capped at 50 items. No pagination or remote total is inferred.
+
+POST /api/questions/run accepts a query object with source_id, schema_name
+and table or a REST path, columns, group_by, aggregates, filters, sort and limit.
+Filters are combined with AND. Dates use ISO format and booleans use true or false.
+The result limit is 1 to 1000, applied after aggregation. Decimal values are
+returned as strings to preserve precision. Chart values are converted to finite
+JavaScript numbers. Database previews display parameterized SQL only.
+
+POST /api/questions saves a named definition in SQLite. GET /api/questions lists
+definitions. POST /api/questions/{id}/run resolves the source from backend memory
+and fetches current results. POST-backed sources require confirm_post on each
+execution. Loading an exported dashboard cannot authorize an external POST.
+
+Question definitions include ordinary filter values in local SQLite. Do not use
+credentials or sensitive values as filters. Editing a query saves a new definition.
+Sources referenced by saved questions cannot be deleted. No question deletion
+or revision management is provided yet. Reusing an exported dashboard requires
+the same platform metadata, active source sessions and a host supplying the SDK
+data bindings. The Studio adapter handles this automatically for live sessions.

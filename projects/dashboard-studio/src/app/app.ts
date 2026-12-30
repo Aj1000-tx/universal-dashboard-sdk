@@ -1,3 +1,5 @@
+import { QuestionsComponent } from './features/questions/questions.component';
+import { LiveQuestions } from './features/questions/live-questions';
 import { SourcesComponent } from './features/sources/sources.component';
 import { BackendStatus } from './backend-status';
 import { Component, computed, signal } from '@angular/core';
@@ -15,7 +17,6 @@ import { CanvasPanelComponent } from './features/canvas/canvas-panel.component';
 import { DiagnosticsPanelComponent } from './features/diagnostics/diagnostics-panel.component';
 import { InspectorPanelComponent, type WidgetPropertyPatch } from './features/inspector/inspector-panel.component';
 import { PalettePanelComponent } from './features/palette/palette-panel.component';
-import { DEFAULT_PREVIEW_DATA } from './features/preview/default-preview-data';
 import type { WidgetLayoutChange } from './features/visual/widget-layout-editor.component';
 import {
   StudioEditorStore,
@@ -35,7 +36,8 @@ interface ImportState {
 @Component({
   selector: 'studio-root',
   standalone: true,
-  imports: [SourcesComponent, BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
+  providers: [LiveQuestions],
+  imports: [QuestionsComponent, SourcesComponent, BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -45,9 +47,9 @@ export class App {
   readonly inspectorError = signal<string | null>(null);
   readonly importState = signal<ImportState>({ status: 'idle', message: '', issues: [] });
   readonly exportNotice = signal<string | null>(null);
-  readonly previewData = DEFAULT_PREVIEW_DATA;
+  readonly questionsOpen = signal(false);
 
-  constructor(readonly store: StudioEditorStore) {}
+  constructor(readonly store: StudioEditorStore, readonly live: LiveQuestions) {}
 
   readonly validation = computed<DashboardConfigValidationResult>(() => validateDashboardConfig(this.store.config()));
   readonly selectedTitle = computed(() => this.store.selectedWidget()?.title ?? '(none)');
@@ -161,6 +163,7 @@ export class App {
       return;
     }
 
+    this.live.states.set({});
     this.store.applyImportedConfig(migrated.config);
     this.inspectorError.set(null);
     this.exportNotice.set(null);

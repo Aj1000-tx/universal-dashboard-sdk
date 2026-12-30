@@ -7,10 +7,13 @@
     </div>
 
     <studio-backend-status />
-    <button class="studio-btn studio-btn-secondary" id="source-toggle" (click)="sourcesOpen.set(!sourcesOpen())">
+    <button class="studio-btn studio-btn-secondary" id="source-toggle" (click)="questionsOpen.set(false); sourcesOpen.set(!sourcesOpen())">
       {{ sourcesOpen() ? 'Back to Dashboard Studio' : 'Data Sources' }}
     </button>
-    @if (!sourcesOpen()) {
+    <button class="studio-btn studio-btn-secondary" id="questions-toggle" (click)="sourcesOpen.set(false); questionsOpen.set(!questionsOpen())">
+      {{ questionsOpen() ? 'Back to Dashboard Studio' : 'Questions' }}
+    </button>
+    @if (!sourcesOpen() && !questionsOpen()) {
     <div class="studio-toolbar-actions">
       <button type="button" class="studio-btn studio-btn-secondary" (click)="onNewDashboard()">New</button>
       <button type="button" class="studio-btn" (click)="store.undo()" [disabled]="!store.canUndo()">Undo</button>
@@ -30,6 +33,8 @@
   </header>
   @if (sourcesOpen()) {
     <studio-sources />
+  } @else if (questionsOpen()) {
+    <studio-questions (add)="live.attach($event); questionsOpen.set(false); setActivePanel('canvas')" />
   } @else {
 
   @if (importState().status !== 'idle') {
@@ -60,14 +65,16 @@
     <section class="studio-panel studio-canvas" [class.mobile-active]="activePanel() === 'canvas'" aria-labelledby="canvas-heading">
       <div class="panel-header">
         <h2 id="canvas-heading">Canvas / preview</h2>
-        <p>Selected: {{ selectedTitle() }} · static mock data</p>
+        <p>Selected: {{ selectedTitle() }} · live preview</p>
       </div>
       <studio-canvas-panel #canvas
         (canvasEdit)="store.applyCanvasEdit($event)"
         [widgets]="store.widgets()"
         [selectedWidgetId]="store.selectedWidgetId()"
         [config]="store.config()"
-        [previewData]="previewData"
+        [previewData]="live.data()"
+        [liveStates]="live.states()"
+        (refreshQuestion)="live.refresh($event)"
         [filterValues]="store.previewFilterValues()"
         [previewBreakpoint]="store.previewBreakpoint()"
         (select)="store.selectWidget($event)"

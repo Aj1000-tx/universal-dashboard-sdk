@@ -20,9 +20,8 @@ class Probe(Operation):
     source: Source
 
 
-def source_routes(settings: Settings):
+def source_routes(settings: Settings, storage: Sources):
     router = APIRouter(prefix="/api/sources", tags=["Data sources"])
-    storage = Sources(settings.db)
 
     def execute(source, action, operation):
         source.authorize(settings)

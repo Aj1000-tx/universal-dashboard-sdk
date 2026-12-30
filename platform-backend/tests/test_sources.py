@@ -152,7 +152,8 @@ def test_mysql_driver_configuration(kind, monkeypatch):
     monkeypatch.setattr("app.providers.database.create_engine", factory)
     source = Source(name="Demo", kind=kind, host="localhost", port=3306, database="demo", username="reader")
     with connection(source) as conn:
-        conn.exec_driver_sql.assert_called_once_with("START TRANSACTION READ ONLY")
+        conn.exec_driver_sql.assert_called_with("START TRANSACTION READ ONLY")
+        assert "SET SESSION max_" in conn.exec_driver_sql.call_args_list[0].args[0]
     assert factory.call_args.args[0].drivername == "mysql+pymysql"
     assert factory.call_args.kwargs["connect_args"]["local_infile"] is False
     engine.dispose.assert_called_once()

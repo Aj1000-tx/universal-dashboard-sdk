@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DashboardRenderer, type DashboardConfig } from 'dashboard-sdk';
 import { vi } from 'vitest';
+import { visualization, type Result } from './features/questions/visualization';
 import { App } from './app';
 import { DEFAULT_PREVIEW_DATA } from './features/preview/default-preview-data';
 import { StudioEditorStore } from './state/studio-editor.store';
@@ -48,6 +49,56 @@ describe('Studio App (Checkpoint 3)', () => {
   function render(): void {
     fixture.detectChanges();
   }
+
+  it('refreshes independent questions without replacing other data or embedding result rows', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const api = 'http://127.0.0.1:8000/api/questions/';
+    const ids = ['a'.repeat(32), 'b'.repeat(32)];
+    const payload = (n: number): Result => ({
+      scope: 'database', columns: [{ name: 'value', type: 'number' }], rows: [{ value: n }],
+    });
+    store.addWidget('statistic-card');
+    for (const id of ids) store.addQuestionWidget(visualization(payload(1), id, 'statistic-card', id, 0, 0)!);
+    render();
+    const url = (i: number) => api + ids[i] + '/run';
+    http.expectOne(url(1)).flush(payload(89012));
+    http.expectOne(url(0)).flush(payload(34567));
+    render();
+    expect(app.live.data()).toMatchObject({
+      summary: DEFAULT_PREVIEW_DATA['summary'], ['q' + ids[0]]: { scalar0: 34567 }, ['q' + ids[1]]: { scalar0: 89012 },
+    });
+    const exported = app.exportJson();
+    expect(exported).not.toContain('34567');
+    app.live.refresh(ids[0]);
+    expect(app.live.states()[ids[0]].loading).toBe(true);
+    http.expectOne(url(0)).flush({}, { status: 500, statusText: 'offline' });
+    expect(app.live.states()[ids[0]].message).toContain('previous');
+    expect(app.live.data()['q' + ids[1]]).toMatchObject({ scalar0: 89012 });
+    app.importJsonText(exported);
+    render();
+    http.expectOne(url(0)).flush(payload(10));
+    http.expectOne(url(1)).flush(payload(20));
+    expect(app.live.data()['q' + ids[0]]).toMatchObject({ scalar0: 10 });
+  });
+
+  it('reuses explicitly run POST data and requires confirmation for each refresh', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const id = 'c'.repeat(32);
+    const url = 'http://127.0.0.1:8000/api/questions/' + id + '/run';
+    const result: Result = { scope: 'bounded-api', columns: [{ name: 'sales', type: 'number' }], rows: [{ sales: 1 }] };
+    const widget = visualization(result, id, 'statistic-card', 'Revenue', 0, 0)!;
+    app.live.attach({ widget, result, post: true });
+    render();
+    http.expectNone(url);
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    app.live.refresh(id);
+    http.expectNone(url);
+    app.live.refresh(id);
+    const call = http.expectOne(url);
+    expect(call.request.body.confirm_post).toBe(true);
+    call.flush(result);
+    confirmation.mockRestore();
+  });
 
   it('preserves the draft across Data Sources and never exports form secrets', () => {
     const http = TestBed.inject(HttpTestingController);

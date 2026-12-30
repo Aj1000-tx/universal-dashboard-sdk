@@ -33,7 +33,28 @@ def test_synthetic_database(monkeypatch):
                 assert len(client.post(url + "/columns", json=target).json()["columns"]) == 4
                 assert len(client.post(url + "/preview", json=target).json()["rows"]) == 50
                 assert client.post(url + "/preview", json={**target, "table": "missing"}).status_code == 400
-                assert client.delete(url).status_code == 200
+                query = {**target, "source_id": created["source"]["id"], "group_by": ["district"],
+                         "aggregates": [{"function": "sum", "column": "sales"}],
+                         "sort": [{"column": "district"}]}
+                result = client.post("/api/questions/run", json={"query": query}).json()
+                assert len(result["rows"]) == 4
+                assert sum(row["sum_sales"] for row in result["rows"]) == 63080
+                assert result["sql"].startswith("SELECT")
+                saved = client.post("/api/questions", json={"query": query, "name": "Districts"}).json()
+                again = client.post("/api/questions/" + saved["id"] + "/run", json={})
+                assert again.json()["rows"] == result["rows"]
+                query["filters"] = [{"column": "district", "op": "eq", "value": "North"}]
+                filtered = client.post("/api/questions/run", json={"query": query}).json()
+                assert filtered["rows"] == [{"district": "North", "sum_sales": 15260}]
+                assert "North" not in filtered["sql"]
+                query["filters"] = [{"column": "sale_date", "op": "gte", "value": "2026-10-01"}]
+                assert client.post("/api/questions/run", json={"query": query}).status_code == 200
+                query["aggregates"][0]["column"] = "district"
+                assert client.post("/api/questions/run", json={"query": query}).status_code == 400
+                query["table"] = "missing"
+                assert client.post("/api/questions/run", json={"query": query}).status_code == 400
+                other = client.post("/api/sources", json=config).json()["source"]["id"]
+                assert client.delete("/api/sources/" + other).status_code == 200
                 assert client.post("/api/sources/test", json={"source": config}).status_code == 200
         finally:
             demo.control("stop")

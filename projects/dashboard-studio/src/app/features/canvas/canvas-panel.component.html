@@ -18,6 +18,13 @@
               }
             </div>
             <h3 class="widget-title">{{ widget.title || '(untitled widget)' }}</h3>
+            @if (questionId(widget); as id) {
+              <div role="status">
+                {{ liveStates()[id]?.message }}
+                <button class="action-btn refresh-question" [disabled]="liveStates()[id]?.loading"
+                  (click)="$event.stopPropagation(); refreshQuestion.emit(id)">{{ liveStates()[id]?.post ? 'Confirm POST refresh' : 'Refresh' }}</button>
+              </div>
+            }
             <p class="widget-id">ID: <code>{{ widget.id }}</code></p>
           </div>
           <div class="widget-actions" aria-label="Widget actions">
@@ -35,7 +42,7 @@
     <div class="preview-header">
       <div class="preview-title-block">
         <h3 id="preview-heading">Live preview</h3>
-        <p class="preview-note">Using static mock data (no backend/API calls). Data shown here is not exported.</p>
+        <p class="preview-note">{{ widgets().some(questionId) ? 'Live question results and local previews.' : 'Using static mock data.' }} Data shown here is not exported.</p>
       </div>
       <button type="button" class="edit-toggle" [attr.aria-pressed]="editing()" (click)="toggleEditing()">
         {{ editing() ? 'Done editing' : 'Edit layout' }}

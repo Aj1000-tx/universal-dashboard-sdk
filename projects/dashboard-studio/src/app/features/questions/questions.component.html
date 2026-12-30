@@ -1,0 +1,131 @@
+<main>
+  <aside>
+    <h2>Saved questions</h2>
+    @for (item of saved; track item.id) {
+      <button class="saved" [disabled]="busy()" (click)="choose(item.query.source_id, item)">{{ item.name }}</button>
+    } @empty { <p>Run a query and save it here for reuse.</p> }
+  </aside>
+  <section>
+    <h2>Visual query builder</h2>
+    <fieldset [disabled]="busy()">
+      <div class="line">
+        <label>Data source
+          <select id="query-source" [ngModel]="query.source_id" (ngModelChange)="choose($event)">
+            <option value="">Select a saved connection</option>
+            @for (s of sources; track s.id) { <option [value]="s.id">{{ s.name }} ({{ s.kind }})</option> }
+          </select>
+        </label>
+        @if (source && !source?.session) {
+          <p>Re-enter connection values in Data Sources.</p>
+        } @else if (rest) {
+          <button id="inspect-api" (click)="metadata('preview')">Inspect response</button>
+          <label>Response path
+            <select id="query-path" [ngModel]="query.path" (ngModelChange)="dataset('path',$event)">
+              <option value="">Root</option>
+              @for (p of paths; track p) { <option [value]="p">{{ p }}</option> }
+            </select>
+          </label>
+        } @else if (source) {
+          <label>Schema<select id="query-schema" [ngModel]="query.schema_name" (ngModelChange)="dataset('schema_name',$event)">
+            <option disabled value="">Select schema</option>
+            @for (s of schemas; track s) { <option [value]="s">{{ s }}</option> }
+          </select></label>
+          <label>Table<select id="query-table" [ngModel]="query.table" (ngModelChange)="dataset('table',$event)">
+            <option disabled value="">Select table</option>
+            @for (t of tables; track t) { <option [value]="t">{{ t }}</option> }
+          </select></label>
+        }
+      </div>
+      @if (rest) {
+        <p class="sample">Local calculation on a bounded API sample. Up to 50 items per array, not a full remote total.</p>
+      }
+      @if (fields.length) {
+        <h3>{{ grouped ? 'Group by' : 'Select columns' }}</h3>
+        <div class="line">
+          @for (field of fields; track field.name) {
+            <label class="field"><input type="checkbox" [value]="field.name"
+              [checked]="(grouped ? query.group_by : query.columns).includes(field.name)" (change)="toggle(field.name)">
+              {{ field.name }} <small>{{ field.type }}</small></label>
+          }
+        </div>
+        @for (agg of query.aggregates; track agg; let i = $index) {
+          <div class="line">
+            <label>Aggregation<select class="function" [(ngModel)]="agg.function" (ngModelChange)="invalidate()">
+              @for (fn of ['count','sum','avg','min','max']; track fn) { <option [value]="fn">{{ fn.toUpperCase() }}</option> }
+            </select></label>
+            <label>Measure<select class="measure" [(ngModel)]="agg.column" (ngModelChange)="invalidate()">
+              <option [ngValue]="null">{{ agg.function === 'count' ? 'All records' : 'Choose field' }}</option>
+              @for (f of fields; track f.name) { <option [value]="f.name">{{ f.name }}</option> }
+            </select></label>
+            <button (click)="aggregate(i)">Remove aggregation</button>
+          </div>
+        }
+        @for (filter of query.filters; track filter; let i = $index) {
+          <div class="line">
+            <label>Filter field<select [(ngModel)]="filter.column" (ngModelChange)="invalidate()">
+              @for (f of fields; track f.name) { <option [value]="f.name">{{ f.name }}</option> }
+            </select></label>
+            <label>Condition<select [(ngModel)]="filter.op" (ngModelChange)="invalidate()">
+              @for (op of operators; track op[0]) { <option [value]="op[0]">{{ op[1] }}</option> }
+            </select></label>
+            @if (!filter.op.endsWith('null')) {
+              <label>Value<input [(ngModel)]="filter.value" (ngModelChange)="invalidate()"></label>
+            }
+            <button (click)="query.filters.splice(i,1); invalidate()">Remove filter</button>
+          </div>
+        }
+        <div class="line">
+          <button id="aggregate" (click)="aggregate()">+ Aggregation</button>
+          <button id="filter" (click)="query.filters.push({column:fields[0].name,op:'eq',value:''}); invalidate()">+ Filter</button>
+          <label>Sort by<select id="query-sort" [ngModel]="query.sort[0]?.column || ''"
+            (ngModelChange)="query.sort = $event ? [{column:$event,direction:'asc'}] : []; invalidate()">
+            <option value="">Unsorted</option>
+            @for (key of outputs; track $index) { <option [value]="key">{{ key }}</option> }
+          </select></label>
+          @if (query.sort.length) {
+            <label>Direction<select [(ngModel)]="query.sort[0].direction" (ngModelChange)="invalidate()">
+              <option value="asc">Ascending</option><option value="desc">Descending</option>
+            </select></label>
+          }
+          <label>Row limit<input id="query-limit" type="number" min="1" max="1000" [(ngModel)]="query.limit" (ngModelChange)="invalidate()"></label>
+          <button class="primary" id="run-query" [disabled]="!outputs.length || !query.limit || query.limit < 1 || query.limit > 1000" (click)="run()">Run Query</button>
+        </div>
+      } @else if (rest && paths.length) { <p>Choose a path with scalar record fields.</p> }
+    </fieldset>
+    @if (busy()) { <p role="status">Working...</p> }
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    @if (result; as data) {
+      <h3>{{ data.rows.length }} results &middot;
+        {{ data.scope === 'bounded-api' ? 'Local sample of ' + data.input_rows + ' API records' : 'Database query' }}
+      </h3>
+      <div class="scroll"><table>
+        <thead><tr>@for (c of data.columns; track c.name) { <th>{{ c.name }} <small>{{ c.type }}</small></th> }</tr></thead>
+        <tbody>@for (row of data.rows; track $index) {
+          <tr>@for (c of data.columns; track c.name) { <td>{{ row[c.name] ?? 'NULL' }}</td> }</tr>
+        }</tbody>
+      </table></div>
+      @if (data.sql) { <details><summary>Generated SQL (parameters hidden)</summary><pre>{{ data.sql }}</pre></details> }
+      <fieldset [disabled]="busy()" class="line">
+        <label>Chart title<input id="question-title" [(ngModel)]="title" (ngModelChange)="render()"></label>
+        <label>Visualization<select id="visualization" [(ngModel)]="type" (ngModelChange)="render()">
+          @for (t of types; track t) { <option [value]="t">{{ t }}</option> }
+        </select></label>
+        @if (type !== 'data-table') {
+          @if (type !== 'statistic-card') {
+            <label>Category<select [(ngModel)]="label" (ngModelChange)="render()">
+              @for (c of data.columns; track c.name; let i = $index) { <option [ngValue]="i">{{ c.name }}</option> }
+            </select></label>
+          }
+          <label>Numeric value<select [(ngModel)]="value" (ngModelChange)="render()">
+            @for (i of numericIndexes; track i) { <option [ngValue]="i">{{ data.columns[i].name }}</option> }
+          </select></label>
+        }
+        <button id="save-question" [disabled]="!!savedId" (click)="save(false)">{{ savedId ? 'Saved' : 'Save question' }}</button>
+        <button id="add-result" class="primary" [disabled]="!preview" (click)="save(true)">Add to Dashboard</button>
+      </fieldset>
+      <p>Adding saves the question, including filter values, on this platform. Only widget bindings are exported.</p>
+      @if (preview) { <uds-dashboard-renderer [config]="preview" [data]="previewData" /> }
+      @else { <p role="alert">Choose a table, a single numeric result for a card, or distinct category and numeric fields for a chart. Pie and doughnut require non-negative values with a positive total.</p> }
+    }
+  </section>
+</main>

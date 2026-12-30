@@ -440,6 +440,12 @@ export class StudioEditorStore {
     return true;
   }
 
+  addQuestionWidget(widget: DashboardWidget): void {
+    const id = uniqueId(widget.type, new Set(this.widgets().map(item => item.id)));
+    // Omit explicit coordinates so the renderer auto-places into free grid space at each breakpoint.
+    this.commit(current => ({ ...current, widgets: [...current.widgets, { ...widget, id }] }), id);
+  }
+
   addWidget(type: DashboardWidgetType): DashboardWidget | null {
     if (!SUPPORTED_WIDGET_TYPES.includes(type)) {
       return null;

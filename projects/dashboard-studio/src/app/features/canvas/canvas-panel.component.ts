@@ -2,6 +2,8 @@ import { Component, ElementRef, afterRenderEffect, computed, input, output, sign
 import { DashboardRenderer, type DashboardConfig, type DashboardData, type DashboardFilterValues } from 'dashboard-sdk';
 import type { DashboardWidget, DashboardWidgetType } from 'dashboard-sdk';
 import { canvasLayout, type CanvasEdit, type StudioPreviewBreakpoint } from '../../state/studio-editor.store';
+import type { LiveState } from '../questions/live-questions';
+import { questionId } from '../questions/visualization';
 import { available, bounds, cellAt, fits, nearest, snap, tracks, type Action, type Grid, type Placement } from './canvas-grid';
 
 interface Surface extends Grid {
@@ -41,6 +43,9 @@ const PREVIEW_BREAKPOINT_OPTIONS: readonly PreviewBreakpointOption[] = [
   styleUrl: './canvas-panel.component.css',
 })
 export class CanvasPanelComponent {
+  readonly liveStates = input<Record<string, LiveState>>({});
+  readonly refreshQuestion = output<string>();
+  readonly questionId = questionId;
   readonly widgets = input.required<readonly DashboardWidget[]>();
   readonly selectedWidgetId = input<string | null>(null);
   readonly config = input.required<DashboardConfig>();
