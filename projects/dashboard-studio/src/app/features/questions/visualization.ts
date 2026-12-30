@@ -17,6 +17,14 @@ export function questionId(widget: DashboardWidget): string | undefined {
     typeof path === 'string' ? /^q([a-f0-9]{32}(?:_[a-f0-9]{32})?)\./.exec(path)?.[1] : undefined).find(Boolean);
 }
 
+// Keep environment-specific snapshot provenance out of saved and exported JSON.
+export function labelSnapshot(widget: DashboardWidget): DashboardWidget {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="card-mode"]');
+  if (!meta?.content || !meta.dataset['question'] ||
+      questionId(widget)?.split('_')[0] !== meta.dataset['question']) return widget;
+  return { ...widget, title: (widget.title || 'Metabase') + ' | ' + meta.content };
+}
+
 export function numeric(result: Result, index: number): boolean {
   const column = result.columns[index];
   return column?.type === 'number' && result.rows.length > 0 && result.rows.every(row => {

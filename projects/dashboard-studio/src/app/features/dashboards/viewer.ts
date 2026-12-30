@@ -8,7 +8,7 @@ import { DashboardRenderer, dashboardDefaults, validateDashboardConfig } from 'd
 import { platformBase } from '../../backend-status';
 import { StudioEditorStore, type DashboardRecord } from '../../state/studio-editor.store';
 import { LiveQuestions } from '../questions/live-questions';
-import { questionId } from '../questions/visualization';
+import { labelSnapshot, questionId } from '../questions/visualization';
 import { DynamicOptions, withOptions } from '../filters/dynamic-options';
 
 @Component({
@@ -28,7 +28,7 @@ import { DynamicOptions, withOptions } from '../filters/dynamic-options';
     <main>
       @if (record(); as r) {
         <header>
-          <div><small>Metabase Hybrid Edition &middot; Metabase card adapter + Universal SDK</small><h1>{{ r.name }}</h1><p>{{ r.description }}</p>
+          <div><small title="One layout and shared filters for Metabase snapshots, SQL and REST. No iframe.">Metabase Hybrid &middot; Saved questions in Angular</small><h1>{{ r.name }}</h1><p>{{ r.description }}</p>
             <small>Published {{ r.published_at | date:'medium' }} &middot; Updated {{ r.updated_at | date:'medium' }}</small>
           </div>
           <button id="reset-filters" (click)="reset()">Reset Filters</button>
@@ -55,7 +55,7 @@ export class Viewer {
   readonly config = computed(() => {
     const base = this.store.config();
     return { ...base, filters: withOptions(base.filters ?? [], this.options.states()),
-      widgets: base.widgets.filter(w => !this.notice(w)) };
+      widgets: base.widgets.filter(w => !this.notice(w)).map(labelSnapshot) };
   });
 
   notice(widget: Parameters<typeof questionId>[0]) {

@@ -5,7 +5,7 @@ import { canvasLayout, type CanvasEdit, type StudioPreviewBreakpoint } from '../
 import { withOptions } from '../filters/dynamic-options';
 import type { OptionState } from '../filters/options';
 import type { LiveState } from '../questions/live-questions';
-import { questionId } from '../questions/visualization';
+import { labelSnapshot, questionId } from '../questions/visualization';
 import { available, bounds, cellAt, fits, nearest, snap, tracks, type Action, type Grid, type Placement } from './canvas-grid';
 
 interface Surface extends Grid {
@@ -79,7 +79,9 @@ export class CanvasPanelComponent {
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   readonly target = computed(() => this.renderer().activeBreakpoint() ?? 'base');
   readonly previewConfig = computed(() => {
-    const base = this.config();
+    const original = this.config();
+    const widgets = original.widgets.map(labelSnapshot);
+    const base = widgets.some((w, i) => w !== original.widgets[i]) ? { ...original, widgets } : original;
     const source = base.filters?.some(f => f.type === 'dropdown' && f.optionSource)
       ? { ...base, filters: withOptions(base.filters, this.optionStates()) } : base;
     return this.editing() ? { ...source, layout: canvasLayout(source, this.target()) } : source;
