@@ -37,8 +37,8 @@ def test_providers(settings):
         result = client.get("/api/providers").json()
         assert result["status"] == "ok"
         assert [entry["id"] for entry in result["providers"]] == list(settings.providers)
-        assert [p["operational"] for p in result["providers"]] == [True, True, False]
-        assert result["providers"][-1]["status"] == "planned"
+        assert [p["operational"] for p in result["providers"]] == [True, True, True]
+        assert result["providers"][-1]["status"] == "implemented"
 
 
 def test_environment(monkeypatch, tmp_path):

@@ -20,3 +20,6 @@ studio-root {
 *::after {
   box-sizing: border-box;
 }
+
+/* The viewer already presents the dashboard title and description. */
+published-viewer .dashboard-renderer__header { display: none; }

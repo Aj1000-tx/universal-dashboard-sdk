@@ -57,7 +57,7 @@ def setup(password):
     except Exception:
         control("stop")
         raise
-    print("Synthetic database ready on 127.0.0.1:55432.")
+    print(f"Synthetic database ready on 127.0.0.1:{PORT}.")
 
 
 if __name__ == "__main__":
