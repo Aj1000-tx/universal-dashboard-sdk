@@ -68,6 +68,7 @@ def create_app(settings: Settings) -> FastAPI:
         return JSONResponse({"detail": "Local metadata storage unavailable."}, status_code=503)
 
     sources = Sources(settings.db)
+    api.state.sources = sources
     api.include_router(dashboard_routes(sources))
     api.include_router(source_routes(settings, sources))
     api.include_router(question_routes(settings, sources))

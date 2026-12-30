@@ -1,5 +1,7 @@
 # UniversalDashboardSdk
 
+See [the Independent BI presentation guide](DEMO.md) for startup, reset and viewer links.
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
 
 ## Development server

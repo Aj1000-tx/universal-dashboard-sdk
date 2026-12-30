@@ -27,7 +27,7 @@ class Settings(BaseModel):
     port: int = Field(default=8000, ge=1, le=65535)
     origins: tuple[str, ...] = LOCAL_ORIGINS
     db: Path = ROOT / "data/platform.sqlite3"
-    providers: tuple[ProviderId, ...] = ("native-sql", "rest", "metabase")
+    providers: tuple[ProviderId, ...] = ("native-sql", "rest")
 
     @field_validator("origins")
     @classmethod
