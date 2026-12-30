@@ -46,12 +46,18 @@ export class LiveQuestions {
   });
 
   constructor() {
+    let revision = 0;
     effect(() => {
+      this.store.loadRevision();
       const widgets = this.store.widgets();
       const definitions = this.store.config().filters ?? [];
       const values = this.store.previewFilterValues();
       const active = new Set(widgets.map(questionId).filter((id): id is string => !!id));
       untracked(() => {
+        if (revision !== this.store.loadRevision()) {
+          revision = this.store.loadRevision();
+          this.states.set({});
+        }
         const states = this.states();
         if (Object.keys(states).some(id => !active.has(id))) {
           this.states.set(Object.fromEntries(Object.entries(states).filter(([id]) => active.has(id))));
@@ -106,7 +112,9 @@ export class LiveQuestions {
         const detail = error.error?.detail;
         finish({ data: previous, post: post || detail?.startsWith?.('POST requires'),
           message: (previous ? 'Showing previous results. ' : '') +
-            (typeof detail === 'string' ? detail : 'Backend unavailable. Retry when connected.') });
+            (error.status === 409 && !detail?.startsWith?.('POST requires')
+              ? 'Reconnect the source in Data Sources, then refresh.'
+              : typeof detail === 'string' ? detail : 'Backend unavailable. Retry when connected.') });
       },
     });
   }

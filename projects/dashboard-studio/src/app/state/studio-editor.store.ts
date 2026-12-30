@@ -372,6 +372,16 @@ export function createDefaultDashboardConfig(): DashboardConfig {
   };
 }
 
+export interface DashboardRecord {
+  id: string;
+  name: string;
+  description: string | null;
+  config: DashboardConfig;
+  is_published: boolean;
+  published_at: string | null;
+  updated_at: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class StudioEditorStore {
   private readonly past = signal<EditorSnapshot[]>([]);
@@ -379,7 +389,34 @@ export class StudioEditorStore {
 
   readonly config = signal<DashboardConfig>(createDefaultDashboardConfig());
   readonly selectedWidgetId = signal<string | null>(null);
-  readonly dirty = signal(false);
+  readonly activeDashboardId = signal<string | null>(null);
+  readonly activeDashboardName = signal('');
+  readonly activeDescription = signal('');
+  readonly isPublished = signal(false);
+  readonly loadRevision = signal(0);
+  private readonly savedConfig = signal(JSON.stringify(this.config()));
+  readonly hasUnsavedChanges = computed(() => JSON.stringify(this.config()) !== this.savedConfig());
+  readonly dirty = this.hasUnsavedChanges;
+
+  markSaved(record: DashboardRecord): void {
+    this.activeDashboardId.set(record.id);
+    this.activeDashboardName.set(record.name);
+    this.activeDescription.set(record.description ?? '');
+    this.isPublished.set(record.is_published);
+    this.savedConfig.set(JSON.stringify(record.config));
+  }
+
+  loadDashboard(record: DashboardRecord): void {
+    const config = cloneConfig(record.config);
+    this.config.set(config);
+    this.past.set([]);
+    this.future.set([]);
+    this.selectedWidgetId.set(config.widgets[0]?.id ?? null);
+    this.previewFilterValues.set(dashboardDefaults(config.filters ?? []));
+    this.previewBreakpoint.set('auto');
+    this.markSaved(record);
+    this.loadRevision.update(n => n + 1);
+  }
   readonly previewFilterValues = signal<DashboardFilterValues>({});
   /** Studio-only preview width selection; never serialized into DashboardConfig. */
   readonly previewBreakpoint = signal<StudioPreviewBreakpoint>('auto');
@@ -404,7 +441,11 @@ export class StudioEditorStore {
     this.config.set(createDefaultDashboardConfig());
     this.selectedWidgetId.set(null);
     this.previewFilterValues.set({});
-    this.dirty.set(false);
+    this.activeDashboardId.set(null);
+    this.activeDashboardName.set('');
+    this.activeDescription.set('');
+    this.isPublished.set(false);
+    this.savedConfig.set(JSON.stringify(this.config()));
   }
 
   configureFilters(next: DashboardConfig): boolean {
@@ -803,7 +844,6 @@ export class StudioEditorStore {
     this.restoreFilters(previous.config);
     this.config.set(cloneConfig(previous.config));
     this.selectedWidgetId.set(this.resolveSelection(previous.config, previous.selectedWidgetId));
-    this.dirty.set(this.past().length > 0);
     return true;
   }
 
@@ -816,7 +856,6 @@ export class StudioEditorStore {
     this.restoreFilters(next.config);
     this.config.set(cloneConfig(next.config));
     this.selectedWidgetId.set(this.resolveSelection(next.config, next.selectedWidgetId));
-    this.dirty.set(true);
     return true;
   }
 
@@ -839,7 +878,6 @@ export class StudioEditorStore {
     this.future.set([]);
     this.config.set(next);
     this.selectedWidgetId.set(this.resolveSelection(next, nextSelectedId));
-    this.dirty.set(true);
   }
 
   private resolveSelection(config: DashboardConfig, preferredId: string | null): string | null {

@@ -1,3 +1,4 @@
+import { DashboardLibrary } from './features/dashboards/library';
 import { FiltersComponent } from './features/filters/filters.component';
 import { DynamicOptions } from './features/filters/dynamic-options';
 import { QuestionsComponent } from './features/questions/questions.component';
@@ -36,10 +37,10 @@ interface ImportState {
 }
 
 @Component({
-  selector: 'studio-root',
+  selector: 'studio-editor',
   standalone: true,
   providers: [LiveQuestions, DynamicOptions],
-  imports: [FiltersComponent, QuestionsComponent, SourcesComponent, BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
+  imports: [DashboardLibrary, FiltersComponent, QuestionsComponent, SourcesComponent, BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

@@ -41,6 +41,19 @@ class MetadataStore:
                 COMMIT;
             """)
 
+            # Upgrade the original four-column table without replacing user records.
+            db.execute("BEGIN IMMEDIATE")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(dashboards)")}
+            for name, definition in {
+                "description": "TEXT", "is_published": "INTEGER NOT NULL DEFAULT 0",
+                "published_at": "TEXT", "created_at": "TEXT", "updated_at": "TEXT",
+            }.items():
+                if name not in columns:
+                    db.execute(f"ALTER TABLE dashboards ADD COLUMN {name} {definition}")
+            db.execute("""UPDATE dashboards SET created_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+                          updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE created_at IS NULL""")
+            db.commit()
+
     def ready(self) -> bool:
         try:
             with closing(sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True, timeout=1)) as db:

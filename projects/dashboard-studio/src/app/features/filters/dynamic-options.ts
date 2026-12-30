@@ -21,6 +21,7 @@ export class DynamicOptions {
     effect(cleanup => {
       const subscriptions = new Subscription();
       this.revision();
+      this.store.loadRevision();
       this.states.set({});
       for (const { key, source } of this.sources()) {
         subscriptions.add(this.load(source, result => this.states.update(s => ({ ...s, [key]: result }))));

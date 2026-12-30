@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.api.dashboards import dashboard_routes
 from app.api.questions import question_routes
 from app.api.routes import routes
 from app.api.sources import source_routes
@@ -55,6 +56,8 @@ def create_app(settings: Settings) -> FastAPI:
 
     @api.exception_handler(RequestValidationError)
     async def invalid(request, error):
+        if request.url.path.startswith("/api/dashboards"):
+            return JSONResponse({"detail": "Check dashboard name, description and configuration."}, status_code=422)
         if request.url.path.startswith("/api/questions"):
             return JSONResponse({"detail": "Check the selected fields, grouping, filters and row limit (1 to 1,000)."},
                                 status_code=422)
@@ -65,6 +68,7 @@ def create_app(settings: Settings) -> FastAPI:
         return JSONResponse({"detail": "Local metadata storage unavailable."}, status_code=503)
 
     sources = Sources(settings.db)
+    api.include_router(dashboard_routes(sources))
     api.include_router(source_routes(settings, sources))
     api.include_router(question_routes(settings, sources))
     api.include_router(routes(settings, store, VERSION))

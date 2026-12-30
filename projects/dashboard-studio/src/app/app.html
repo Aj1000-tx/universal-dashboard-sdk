@@ -3,10 +3,11 @@
     <div class="studio-brand">
       <p class="studio-eyebrow">Universal Dashboard SDK</p>
       <h1 class="studio-title">Dashboard Studio</h1>
-      <p class="studio-subtitle">{{ store.config().title }} · schema v{{ store.config().schemaVersion ?? 1 }}{{ store.dirty() ? ' · unsaved draft' : '' }}</p>
+      <p class="studio-subtitle">{{ store.activeDashboardName() || store.config().title }} · schema v{{ store.config().schemaVersion ?? 1 }}{{ store.dirty() ? ' · unsaved draft' : '' }}</p>
     </div>
 
     <studio-backend-status />
+    <studio-library (opened)="filtersOpen.set(false); sourcesOpen.set(false); questionsOpen.set(false); setActivePanel('canvas')" />
     <button class="studio-btn studio-btn-secondary" id="source-toggle" (click)="filtersOpen.set(false); questionsOpen.set(false); sourcesOpen.set(!sourcesOpen())">
       {{ sourcesOpen() ? 'Back to Dashboard Studio' : 'Data Sources' }}
     </button>

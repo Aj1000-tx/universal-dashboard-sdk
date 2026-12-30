@@ -208,3 +208,31 @@ Sources referenced by saved questions cannot be deleted. No question deletion
 or revision management is provided yet. Reusing an exported dashboard requires
 the same platform metadata, active source sessions and a host supplying the SDK
 data bindings. The Studio adapter handles this automatically for live sessions.
+
+## Saved dashboards and viewer
+
+Start Studio and FastAPI on the same local machine. Keep Node.js on the backend
+PATH and the repository's existing npm dependencies available. Saving or duplicating
+a dashboard invokes the checked-in v1 JSON Schema with Ajv via stdin. The backend
+upgrades the original SQLite dashboard table in place at startup.
+
+1. Open **Dashboards**, enter a name and description, then choose **Save**.
+2. **Save** updates the active record. **Save As** creates an unpublished record
+   from the current canvas. **Duplicate** copies a saved record and opens the copy.
+3. Choose **Publish**, then **Open viewer**. The link field selects its text on click.
+   A static web server must serve Studio's index.html for direct visits to
+   `/view/<id>`. Angular's development server handles this automatically.
+4. **Open in Studio** reopens that record. Saving updates the published dashboard
+   for subsequent loads. **Unpublish** returns 404 on new viewer requests.
+   Already loaded tabs retain their current data until reloaded.
+
+The published endpoint is gated by publication state. The local editing API is
+still accessible to local clients. Keep this prototype on loopback. Publishing
+does not add authentication, access roles or a public hosting service.
+
+Save question bindings instead of inline source requests or opaque extensions.
+Private request settings, live result rows, fetched dropdown values and current
+filter selections stay out of the saved dashboard. Do not paste credentials into
+labels, manual options or other display text. After a backend restart, reconnect
+sources in **Data Sources** and reload the viewer. POST questions require manual
+confirmation in Studio and are unavailable in the viewer.
