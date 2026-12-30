@@ -1,8 +1,9 @@
 <div class="panel-body">
   @if (widgets().length === 0) {
-    <div class="empty-state">
+    <div class="empty-state" [class.drop-ready]="paletteType"
+      (dragover)="emptyDrop($event, false)" (drop)="emptyDrop($event, true)">
       <p class="empty-title">No widgets yet</p>
-      <p class="empty-text">Choose a widget type from the palette to add it to the dashboard draft.</p>
+      <p class="empty-text">Click a palette item or drop it here to start at column 1, row 1.</p>
     </div>
   } @else {
     <p class="panel-help">Select a widget to edit its properties. Reorder, duplicate, or remove using the actions.</p>
@@ -36,6 +37,9 @@
         <h3 id="preview-heading">Live preview</h3>
         <p class="preview-note">Using static mock data (no backend/API calls). Data shown here is not exported.</p>
       </div>
+      <button type="button" class="edit-toggle" [attr.aria-pressed]="editing()" (click)="toggleEditing()">
+        {{ editing() ? 'Done editing' : 'Edit layout' }}
+      </button>
       <div class="breakpoint-controls" role="group" aria-label="Preview breakpoint">
         @for (option of breakpointOptions; track option.id) {
           <button
@@ -49,17 +53,60 @@
         }
       </div>
     </div>
+    <div class="edit-info" role="status">
+      @if (editing()) {
+        <strong>{{ target() }} grid</strong> &middot; {{ hint() || 'Drag Move or a resize handle. Esc cancels. Use the inspector for exact values.' }}
+        @if (!config().layout?.rowHeight || (!config().layout?.columns && previewConfig().layout?.columns)) {
+          <div>First change saves grid defaults where missing: {{ previewConfig().layout?.columns ?? 'responsive' }} columns, {{ previewConfig().layout?.rowHeight }} px minimum rows.</div>
+        }
+      } @else {
+        Choose Edit layout to move or resize widgets. Drag a palette item onto the grid to add it.
+      }
+    </div>
     <div
       class="preview-surface"
       [class.constrained]="previewWidth() !== null"
       [style.max-width.px]="previewWidth()"
     >
+      <div #stage class="stage" (pointermove)="pointer($event, false)" (pointerup)="pointer($event, true)"
+        (pointercancel)="cancel()" (lostpointercapture)="cancel()" (window:keydown.escape)="cancel()"
+        (window:blur)="cancel()" (dragover)="palette($event, false)" (drop)="palette($event, true)">
       <uds-dashboard-renderer
-        [config]="config()"
+        [config]="previewConfig()"
         [data]="previewData()"
         [filterValues]="filterValues()"
         (filterValuesChange)="filterValuesChange.emit($event)"
       />
+      @if (surface(); as grid) {
+        <div class="grid-space" [style.height.px]="grid.rows[grid.rows.length - 1].end - grid.rows[grid.rows.length - 3].end"></div>
+        <div class="overlay" [style.left.px]="grid.left" [style.top.px]="grid.top">
+          @for (column of grid.columns; track $index) {
+            @for (row of grid.rows; track $index) {
+              <div class="cell" [style.left.px]="column.start" [style.top.px]="row.start"
+                [style.width.px]="column.end - column.start" [style.height.px]="row.end - row.start"></div>
+            }
+          }
+          @for (box of handles(); track box.id) {
+            <div class="frame" [class.chosen]="isSelected(box.id)"
+              [style.left.px]="box.left" [style.top.px]="box.top"
+              [style.width.px]="box.width" [style.height.px]="box.height">
+              <button type="button" class="grip move" (pointerdown)="begin($event, box.id, 'move')"
+                (click)="select.emit(box.id)" [attr.aria-label]="'Select or move ' + box.id">Move</button>
+              @if (isSelected(box.id)) {
+                @for (action of resizeActions; track action) {
+                  <span [class]="'grip ' + action" [title]="'Resize ' + action"
+                    (pointerdown)="begin($event, box.id, action)"></span>
+                }
+              }
+            </div>
+          }
+          @if (ghost(); as box) {
+            <div class="ghost" [class.invalid]="!box.valid" [style.left.px]="box.left"
+              [style.top.px]="box.top" [style.width.px]="box.width" [style.height.px]="box.height"></div>
+          }
+        </div>
+      }
+      </div>
     </div>
   </section>
 </div>

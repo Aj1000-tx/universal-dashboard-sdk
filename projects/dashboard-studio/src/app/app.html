@@ -45,7 +45,7 @@
         <h2 id="palette-heading">Widget palette</h2>
         <p>Add widgets to the dashboard.</p>
       </div>
-      <studio-palette-panel (add)="onAddWidget($event)" />
+      <studio-palette-panel (dragging)="canvas.paletteDrag($event)" (add)="onAddWidget($event)" />
     </section>
 
     <section class="studio-panel studio-canvas" [class.mobile-active]="activePanel() === 'canvas'" aria-labelledby="canvas-heading">
@@ -53,7 +53,8 @@
         <h2 id="canvas-heading">Canvas / preview</h2>
         <p>Selected: {{ selectedTitle() }} · static mock data</p>
       </div>
-      <studio-canvas-panel
+      <studio-canvas-panel #canvas
+        (canvasEdit)="store.applyCanvasEdit($event)"
         [widgets]="store.widgets()"
         [selectedWidgetId]="store.selectedWidgetId()"
         [config]="store.config()"

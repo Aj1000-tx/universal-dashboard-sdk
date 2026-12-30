@@ -20,6 +20,44 @@ describe('StudioEditorStore (Checkpoint 2)', () => {
     expect(store.canRedo()).toBe(false);
   });
 
+  it('adds a placed widget and grid defaults in one history entry', () => {
+    const source = store.config();
+    const placement = { column: 2, row: 2, columnSpan: 1, rowSpan: 2 };
+    const edit = { source, target: 'base', item: { type: 'statistic-card' }, placement } as const;
+    expect(store.applyCanvasEdit({ ...edit, placement: { ...placement, columnSpan: 2 } })).toBe(false);
+    expect(store.canUndo()).toBe(false);
+    expect(store.applyCanvasEdit(edit)).toBe(true);
+    expect(store.applyCanvasEdit(edit)).toBe(false);
+    expect(store.widgets()[0].layout).toEqual(placement);
+    const after = store.config();
+    store.undo();
+    expect(store.config()).toEqual(source);
+    expect(store.canUndo()).toBe(false);
+    store.redo();
+    expect(store.config()).toEqual(after);
+    const copy = store.duplicateWidget(store.widgets()[0].id)!;
+    expect(copy.layout).toEqual({ columnSpan: 1, rowSpan: 2 });
+    expect(store.widgets()[0].layout).toEqual(placement);
+  });
+
+  it('edits only the active placement and preserves styling and sibling overrides', () => {
+    const { id } = store.addWidget('statistic-card')!;
+    store.setWidgetStyle({ padding: 17 });
+    store.updateDashboardLayout({ columns: 8, rowHeight: 100, breakpoints: { small: { minWidth: 0, columns: 2 } } });
+    store.updateWidgetLayout(id, 'base', { column: 3 });
+    store.updateWidgetLayout(id, 'large', { column: 5 });
+    const source = store.config();
+    const placement = { column: 1, columnSpan: 2, row: 3, rowSpan: 2 };
+    expect(store.applyCanvasEdit({ source, placement, target: 'small', item: { id } })).toBe(true);
+    expect(store.widgets()[0]).toMatchObject({
+      style: { padding: 17 },
+      layout: { column: 3, responsive: { large: { column: 5 }, small: placement } },
+    });
+    expect(validateDashboardConfig(JSON.parse(JSON.stringify(store.config()))).valid).toBe(true);
+    store.undo();
+    expect(store.config()).toEqual(source);
+  });
+
   it('adds a widget from the palette and selects it', () => {
     const widget = store.addWidget('statistic-card');
     expect(widget).not.toBeNull();

@@ -16,6 +16,23 @@ import {
   type DashboardWidgetType,
 } from 'dashboard-sdk';
 
+export interface CanvasEdit {
+  source: DashboardConfig;
+  target: WidgetLayoutTarget;
+  placement: Required<DashboardGridPlacement>;
+  item: { id: string } | { type: DashboardWidgetType };
+}
+
+export function canvasLayout(config: DashboardConfig, target: WidgetLayoutTarget): DashboardResponsiveLayout {
+  const layout = config.layout;
+  const columns = target === 'base' ? undefined : layout?.breakpoints?.[target]?.columns;
+  return {
+    ...layout,
+    ...(!columns && !layout?.columns ? { columns: 2 } : {}),
+    rowHeight: layout?.rowHeight ?? 120,
+  };
+}
+
 export type StudioPreviewBreakpoint = 'auto' | DashboardBreakpoint;
 export type WidgetLayoutTarget = 'base' | DashboardBreakpoint;
 
@@ -446,6 +463,34 @@ export class StudioEditorStore {
     return true;
   }
 
+  applyCanvasEdit({ source, target, placement, item }: CanvasEdit): boolean {
+    if (source !== this.config()) return false;
+    const layout = canvasLayout(source, target);
+    const breakpoint = target === 'base' ? undefined : layout.breakpoints?.[target];
+    const columns = breakpoint?.columns ?? layout.columns;
+    const { column, row, columnSpan, rowSpan } = placement;
+    if (!columns || (target !== 'base' && !breakpoint) ||
+        ![column, row, columnSpan, rowSpan].every(n => Number.isSafeInteger(n) && n > 0) ||
+        column + columnSpan - 1 > columns || !Number.isSafeInteger(row + rowSpan)) return false;
+
+    const widgets = [...source.widgets];
+    let index: number;
+    if ('type' in item) {
+      if (!SUPPORTED_WIDGET_TYPES.includes(item.type)) return false;
+      index = widgets.length;
+      widgets.push(createDefaultWidget(item.type, uniqueId(item.type, new Set(widgets.map(w => w.id)))));
+    } else {
+      index = widgets.findIndex(w => w.id === item.id && w.visible !== false);
+      if (index < 0) return false;
+    }
+    const widget = widgets[index];
+    const next = { ...widget.layout };
+    if (target === 'base') Object.assign(next, placement);
+    else next.responsive = { ...next.responsive, [target]: { ...placement } };
+    widgets[index] = { ...widget, layout: next };
+    return this.commitIfChanged(() => ({ ...source, layout, widgets }), widget.id);
+  }
+
   duplicateWidget(id: string): DashboardWidget | null {
     const current = this.config();
     const index = current.widgets.findIndex((widget) => widget.id === id);
@@ -453,6 +498,15 @@ export class StudioEditorStore {
     const source = current.widgets[index];
     const existing = new Set(current.widgets.map((widget) => widget.id));
     const copy: DashboardWidget = { ...cloneConfig({ ...current, widgets: [source] }).widgets[0], id: uniqueId(source.type, existing) };
+    // Let grid auto-placement find space for a copy, retaining its spans and styling.
+    if (copy.layout) {
+      for (const placement of [copy.layout, ...Object.values(copy.layout.responsive ?? {})]) {
+        if (placement) {
+          delete placement.column;
+          delete placement.row;
+        }
+      }
+    }
     const nextWidgets = [...current.widgets.slice(0, index + 1), copy, ...current.widgets.slice(index + 1)];
     this.commit(() => ({ ...current, widgets: nextWidgets }), copy.id);
     return copy;
