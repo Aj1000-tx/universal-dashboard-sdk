@@ -1,3 +1,4 @@
+import { BackendStatus } from './backend-status';
 import { Component, computed, signal } from '@angular/core';
 import {
   migrateDashboardConfig,
@@ -33,7 +34,7 @@ interface ImportState {
 @Component({
   selector: 'studio-root',
   standalone: true,
-  imports: [PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
+  imports: [BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

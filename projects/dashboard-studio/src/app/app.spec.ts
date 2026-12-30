@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DashboardRenderer, type DashboardConfig } from 'dashboard-sdk';
@@ -33,6 +35,7 @@ describe('Studio App (Checkpoint 3)', () => {
 
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(App);
@@ -45,6 +48,26 @@ describe('Studio App (Checkpoint 3)', () => {
   function render(): void {
     fixture.detectChanges();
   }
+
+  it('keeps the offline draft while retrying a failed backend check', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const status = fixture.nativeElement.querySelector('studio-backend-status') as HTMLElement;
+    expect(status.textContent).toContain('Checking');
+    const url = 'http://127.0.0.1:8000/api/health';
+    http.expectOne(url).flush('internal details', { status: 503, statusText: 'Unavailable' });
+    render();
+    expect(status.textContent).toContain('offline');
+    expect(status.textContent).not.toContain('internal details');
+    const card = store.addWidget('statistic-card');
+    status.querySelector('button')!.click();
+    render();
+    expect(status.textContent).toContain('Checking');
+    http.expectOne(url).flush({ status: 'ok' });
+    render();
+    expect(status.textContent).toContain('Backend connected');
+    expect(store.widgets()).toEqual([card]);
+    http.verify();
+  });
 
   it('edits, resets and round-trips widget and grid overrides through the inspector', () => {
     const widget = store.addWidget('statistic-card')!;
