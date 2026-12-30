@@ -2,9 +2,12 @@
 import argparse
 from datetime import date, timedelta
 import json
+import os
 from pathlib import Path
 import secrets
 import socket
+from threading import Thread
+from time import sleep
 import sys
 from uuid import uuid5, NAMESPACE_URL
 
@@ -72,12 +75,12 @@ def build():
                           selection=dict(filterKey="district"), barColors=color)
         widgets.append(widget)
 
-    add("revenue", "Total sales", "statistic-card", "postgres", "sum", 1, 1, 6, 2, "#153b62")
-    add("transactions", "Transactions", "statistic-card", "postgres", "count", 7, 1, 6, 2, "#08675f")
+    add("revenue", "Total Sales | PostgreSQL", "statistic-card", "postgres", "sum", 1, 1, 6, 2, "#153b62")
+    add("transactions", "Transactions | PostgreSQL", "statistic-card", "postgres", "count", 7, 1, 6, 2, "#08675f")
     add("sales", "Sales by district", "bar-chart", "postgres", "sum", 1, 3, 6, 5, "#087f80")
     add("volume", "Transactions by district", "horizontal-bar-chart", "postgres", "count", 7, 3, 6, 5, "#3955a4")
-    add("regional", "Regional sales feed | REST | 2 Oct to 10 Nov", "data-table", "rest", "sum", 1, 8, 12, 4, "")
-    return dict(schemaVersion=1, title=title, description="Parameterized SQL and REST | 13 native widgets | Styling, cross-filtering and JSON import/export",
+    add("regional", "Regional Sales | REST | 40 records, 2 Oct to 10 Nov", "data-table", "rest", "sum", 1, 8, 12, 4, "")
+    return dict(schemaVersion=1, title=title, description="PostgreSQL covers 80 transactions. Regional Sales uses the first 40 from REST. Filter both by district or date.",
                 layout=dict(columns=12, rowHeight=66, padding=12, rowSpacing=14),
                 filters=filters, widgets=widgets), queries
 
@@ -126,7 +129,10 @@ def main():
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", PORT))
     DATA.mkdir(exist_ok=True)
-    settings = Settings(port=PORT, db=DATA / "executive.sqlite3", origins=(BASE,),
+    # Browser rehearsals use disposable metadata so edits and copies never reach the presentation.
+    run = os.getenv("DEMO_REHEARSAL_ID")
+    folder = DATA / ("rehearsal-" + str(int(run))) if run else DATA
+    settings = Settings(port=PORT, db=folder / "executive.sqlite3", origins=(BASE,),
                         database_targets=(f"127.0.0.1:{pg.PORT}",),
                         api_targets=("GET " + BASE + "/demo/sales",))
     app = create_app(settings)
@@ -161,7 +167,15 @@ def main():
             return index
 
         app.mount("/", StaticFiles(directory=WEB))
-        uvicorn.run(app, host="127.0.0.1", port=PORT, access_log=False)
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, access_log=False))
+        if run:
+            def watch_stop():
+                while not (folder / "stop").exists():
+                    sleep(0.1)
+                server.should_exit = True
+
+            Thread(target=watch_stop, daemon=True).start()
+        server.run()
     except KeyboardInterrupt:
         pass
     finally:

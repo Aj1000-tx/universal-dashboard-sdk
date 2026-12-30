@@ -28,7 +28,7 @@ import { DynamicOptions, withOptions } from '../filters/dynamic-options';
     <main>
       @if (record(); as r) {
         <header>
-          <div><small>Independent BI Edition &middot; Native query engine + Universal SDK</small><h1>{{ r.name }}</h1><p>{{ r.description }}</p>
+          <div><small title="FastAPI runs parameterized SQL. Style each widget and export portable JSON. No external BI server or iframe.">Independent BI &middot; Native Angular SDK</small><h1>{{ r.name }}</h1><p>{{ r.description }}</p>
             <small>Published {{ r.published_at | date:'medium' }} &middot; Updated {{ r.updated_at | date:'medium' }}</small>
           </div>
           <button id="reset-filters" (click)="reset()">Reset Filters</button>
