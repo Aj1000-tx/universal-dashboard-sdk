@@ -134,6 +134,9 @@
       "type": "object",
       "properties": {
         "columns": { "$ref": "#/$defs/positiveInteger" },
+        "rowHeight": {"type": "integer", "minimum": 1, "maximum": 1200},
+        "padding": {"type": "integer", "minimum": 0, "maximum": 256},
+        "rowSpacing": {"type": "integer", "minimum": 0, "maximum": 256},
         "gap": { "type": "string" },
         "breakpoints": {
           "type": "object",
@@ -299,6 +302,21 @@
       },
       "additionalProperties": false
     },
+    "widgetStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backgroundColor": {"type": "string", "pattern": "^(?:#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|transparent|black|white|red|green|blue|gray|orange|purple|navy|teal)$"},
+        "textColor": {"type": "string", "pattern": "^(?:#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|transparent|black|white|red|green|blue|gray|orange|purple|navy|teal)$"},
+        "borderColor": {"type": "string", "pattern": "^(?:#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|transparent|black|white|red|green|blue|gray|orange|purple|navy|teal)$"},
+        "borderWidth": {"type": "integer", "minimum": 0, "maximum": 24},
+        "borderRadius": {"type": "integer", "minimum": 0, "maximum": 128},
+        "padding": {"type": "integer", "minimum": 0, "maximum": 128},
+        "fontSize": {"type": "integer", "minimum": 8, "maximum": 96},
+        "titleFontSize": {"type": "integer", "minimum": 8, "maximum": 96},
+        "shadow": {"enum": ["none", "small", "medium", "large"]}
+      }
+    },
     "widgetBase": {
       "type": "object",
       "required": ["id", "type"],
@@ -307,6 +325,7 @@
         "type": { "type": "string" },
         "title": { "type": "string" },
         "visible": { "type": "boolean" },
+        "style": { "$ref": "#/$defs/widgetStyle" },
         "layout": { "$ref": "#/$defs/widgetLayout" },
         "extensions": { "$ref": "#/$defs/extensionBag" }
       }

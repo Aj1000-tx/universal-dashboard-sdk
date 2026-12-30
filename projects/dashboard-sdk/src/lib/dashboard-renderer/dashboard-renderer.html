@@ -1,5 +1,6 @@
 <section
   class="dashboard-renderer"
+  [style.padding]="dashboardSize('padding')"
   [attr.data-theme]="themeMode()"
   [style.--uds-dashboard-background]="themeColors().background"
   [style.--uds-dashboard-surface]="themeColors().surface"
@@ -31,6 +32,9 @@
     class="dashboard-renderer__grid"
     [style.grid-template-columns]="gridTemplateColumns()"
     [style.gap]="gridGap()"
+    [style.grid-auto-rows]="rowTracks()"
+    [style.--uds-row-spacing]="dashboardSize('rowSpacing')"
+    [class.custom-row-spacing]="dashboardSize('rowSpacing') !== null"
   >
     @if (renderedWidgets().length === 0) {
       <p class="dashboard-renderer__empty" role="status">
@@ -44,6 +48,8 @@
       @for (rendered of renderedWidgets(); track rendered.widget.id) {
         <article
           class="dashboard-renderer__widget"
+          [attr.data-widget-id]="rendered.widget.id"
+          [style]="widgetStyles(rendered.widget.style)"
           [style.grid-column]="gridColumn(rendered)"
           [style.grid-row]="gridRow(rendered)"
         >

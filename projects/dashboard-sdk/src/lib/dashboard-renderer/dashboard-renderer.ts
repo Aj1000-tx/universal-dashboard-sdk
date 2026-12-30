@@ -1,3 +1,7 @@
+import {
+  DASHBOARD_SIZE_LIMITS, WIDGET_SIZE_LIMITS, WIDGET_SHADOWS,
+  isPixelSize, isWidgetColor, type DashboardWidgetStyle,
+} from '../dashboard-config/dashboard-config';
 import { isPlatformBrowser } from '@angular/common';
 import {
   AfterViewInit,
@@ -297,6 +301,41 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
+  }
+
+  dashboardSize(key: keyof typeof DASHBOARD_SIZE_LIMITS): string | null {
+    const value = this.config().layout?.[key];
+    return isPixelSize(value, DASHBOARD_SIZE_LIMITS[key]) ? value + 'px' : null;
+  }
+
+  rowTracks(): string | null {
+    const height = this.dashboardSize('rowHeight');
+    return height ? `minmax(${height}, auto)` : null;
+  }
+
+  widgetStyles(style?: DashboardWidgetStyle): Record<string, string> {
+    const vars: Record<string, string> = {};
+    if (!style) return vars;
+    if (isWidgetColor(style.backgroundColor)) vars['--uds-dashboard-surface'] = style.backgroundColor;
+    if (isWidgetColor(style.textColor)) {
+      vars['--uds-dashboard-text'] = style.textColor;
+      vars['--uds-dashboard-muted-text'] = style.textColor;
+    }
+    if (isWidgetColor(style.borderColor)) vars['--uds-dashboard-border'] = style.borderColor;
+    for (const key of Object.keys(WIDGET_SIZE_LIMITS) as (keyof typeof WIDGET_SIZE_LIMITS)[]) {
+      const value = style[key];
+      if (isPixelSize(value, WIDGET_SIZE_LIMITS[key])) vars['--uds-widget-' + key] = value + 'px';
+    }
+    const shadow = WIDGET_SHADOWS.find(name => name === style.shadow);
+    if (shadow) {
+      vars['--uds-widget-shadow'] = {
+        none: 'none',
+        small: '0 1px 3px rgb(15 23 42 / 12%)',
+        medium: '0 4px 12px rgb(15 23 42 / 16%)',
+        large: '0 10px 24px rgb(15 23 42 / 22%)',
+      }[shadow];
+    }
+    return vars;
   }
 
   gridGap(): string {

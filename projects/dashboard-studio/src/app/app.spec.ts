@@ -46,6 +46,40 @@ describe('Studio App (Checkpoint 3)', () => {
     fixture.detectChanges();
   }
 
+  it('edits, resets and round-trips widget and grid overrides through the inspector', () => {
+    const widget = store.addWidget('statistic-card')!;
+    render();
+    const root = fixture.nativeElement as HTMLElement;
+    const change = (id: string, value: string) => {
+      const field = root.querySelector<HTMLInputElement>('#' + id)!;
+      field.value = value;
+      field.dispatchEvent(new Event('change'));
+      render();
+    };
+    change('dashboard-rowHeight', '80');
+    change('dashboard-padding', '14');
+    change('dashboard-rowSpacing', '0');
+    change('widget-backgroundColor', '#abcdef');
+    change('widget-borderWidth', '3');
+    change('widget-shadow', 'medium');
+    const card = root.querySelector<HTMLElement>('[data-widget-id="' + widget.id + '"]')!;
+    expect(card.style.getPropertyValue('--uds-dashboard-surface')).toBe('#abcdef');
+    expect(card.style.getPropertyValue('--uds-widget-borderWidth')).toBe('3px');
+    const exported = app.exportJson();
+    root.querySelector<HTMLButtonElement>('#widget-borderWidth + button')!.click();
+    render();
+    expect(store.selectedWidget()?.style?.borderWidth).toBeUndefined();
+    store.undo();
+    expect(store.selectedWidget()?.style?.borderWidth).toBe(3);
+    store.redo();
+    expect(store.selectedWidget()?.style?.borderWidth).toBeUndefined();
+    app.importJsonText(exported, 'visual.json');
+    render();
+    expect(app.importState().status).toBe('success');
+    expect(store.config().layout).toMatchObject({ rowHeight: 80, padding: 14, rowSpacing: 0 });
+    expect(store.widgets()[0].style).toEqual({ backgroundColor: '#abcdef', borderWidth: 3, shadow: 'medium' });
+  });
+
   it('wires DashboardRenderer with the current config and static mock data', () => {
     expect(store.widgets().length).toBe(0);
 

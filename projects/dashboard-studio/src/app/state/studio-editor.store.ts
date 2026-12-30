@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
   DASHBOARD_CONFIG_SCHEMA_VERSION,
+  DASHBOARD_SIZE_LIMITS, isPixelSize, type DashboardWidgetStyle,
   type DashboardBreakpoint,
   type DashboardBreakpointLayout,
   type DashboardConfig,
@@ -33,6 +34,9 @@ export type ThemeColorKey = (typeof THEME_COLOR_KEYS)[number];
 export const BREAKPOINT_KEYS = ['small', 'medium', 'large'] as const satisfies readonly DashboardBreakpoint[];
 
 export interface DashboardLayoutPatch {
+  readonly rowHeight?: number | null;
+  readonly rowSpacing?: number | null;
+  readonly padding?: number | null;
   readonly columns?: number | null;
   readonly gap?: string | null;
   readonly breakpoints?: Partial<Record<DashboardBreakpoint, DashboardBreakpointLayout | null>>;
@@ -585,6 +589,11 @@ export class StudioEditorStore {
     return this.commitIfChanged((current) => {
       const next: DashboardConfig = { ...current };
       const layout: DashboardResponsiveLayout = { ...current.layout };
+      for (const key of Object.keys(DASHBOARD_SIZE_LIMITS) as (keyof typeof DASHBOARD_SIZE_LIMITS)[]) {
+        const value = patch[key];
+        if (value === null) delete layout[key];
+        else if (isPixelSize(value, DASHBOARD_SIZE_LIMITS[key])) layout[key] = value;
+      }
       if (patch.columns !== undefined) {
         if (patch.columns === null) delete layout.columns;
         else layout.columns = patch.columns;
@@ -609,6 +618,21 @@ export class StudioEditorStore {
       else delete next.layout;
       return next;
     }, this.selectedWidgetId());
+  }
+
+  setWidgetStyle(style: DashboardWidgetStyle): boolean {
+    const id = this.selectedWidgetId();
+    if (!id) return false;
+    return this.commitIfChanged(current => ({
+      ...current,
+      widgets: current.widgets.map(widget => {
+        if (widget.id !== id) return widget;
+        const next = { ...widget };
+        if (Object.keys(style).length) next.style = { ...style };
+        else delete next.style;
+        return next;
+      }),
+    }), id);
   }
 
   updateWidgetLayout(

@@ -1,4 +1,6 @@
 import {
+  DASHBOARD_SIZE_LIMITS, WIDGET_SIZE_LIMITS, WIDGET_COLOR_KEYS, WIDGET_SHADOWS,
+  isPixelSize, isWidgetColor,
   DASHBOARD_CONFIG_EXTENSION_MAX_DEPTH,
   DASHBOARD_CONFIG_EXTENSION_MAX_SERIALIZED_BYTES,
   DASHBOARD_CONFIG_SCHEMA_VERSION,
@@ -94,7 +96,7 @@ const ROOT_KEYS = new Set([
   'extensions',
 ]);
 
-const WIDGET_BASE_KEYS = new Set(['id', 'type', 'title', 'visible', 'layout', 'extensions']);
+const WIDGET_BASE_KEYS = new Set(['id', 'type', 'title', 'visible', 'layout', 'style', 'extensions']);
 
 const WIDGET_SPECIFIC_KEYS: Record<string, Set<string>> = {
   'statistic-card': new Set(['title', 'subtitle', 'binding']),
@@ -171,7 +173,7 @@ const THEME_COLOR_KEYS = new Set([
   'error',
 ]);
 const THEME_KEYS = new Set(['mode', 'colors']);
-const LAYOUT_KEYS = new Set(['columns', 'gap', 'breakpoints']);
+const LAYOUT_KEYS = new Set(['columns', 'gap', 'breakpoints', ...Object.keys(DASHBOARD_SIZE_LIMITS)]);
 const BREAKPOINT_LAYOUT_KEYS = new Set(['minWidth', 'columns']);
 const BREAKPOINT_NAMES = new Set(['small', 'medium', 'large']);
 const WIDGET_LAYOUT_KEYS = new Set(['column', 'row', 'columnSpan', 'rowSpan', 'responsive']);
@@ -570,6 +572,36 @@ function validateTheme(
   }
 }
 
+function validateSizes(
+  value: Record<string, unknown>,
+  limits: Record<string, readonly [number, number]>,
+  path: string,
+  issues: DashboardConfigValidationIssue[],
+): void {
+  for (const [key, range] of Object.entries(limits)) {
+    if (hasOwn(value, key) && !isPixelSize(value[key], range)) {
+      addIssue(issues, pointer(path, key), 'INVALID_VALUE', `Expected whole pixels from ${range[0]} to ${range[1]}.`);
+    }
+  }
+}
+
+function validateWidgetStyle(value: unknown, path: string, issues: DashboardConfigValidationIssue[]): void {
+  if (!isPlainRecord(value)) {
+    addIssue(issues, path, 'INVALID_TYPE', 'Expected a widget style object.');
+    return;
+  }
+  checkKnownKeys(value, new Set([...WIDGET_COLOR_KEYS, ...Object.keys(WIDGET_SIZE_LIMITS), 'shadow']), path, issues);
+  validateSizes(value, WIDGET_SIZE_LIMITS, path, issues);
+  for (const key of WIDGET_COLOR_KEYS) {
+    if (hasOwn(value, key) && !isWidgetColor(value[key])) {
+      addIssue(issues, pointer(path, key), 'INVALID_VALUE', 'Expected a hex or supported named color.');
+    }
+  }
+  if (hasOwn(value, 'shadow') && !WIDGET_SHADOWS.some(name => name === value['shadow'])) {
+    addIssue(issues, pointer(path, 'shadow'), 'INVALID_VALUE', 'Unknown shadow preset.');
+  }
+}
+
 function validateLayout(
   value: unknown,
   path: string,
@@ -583,6 +615,7 @@ function validateLayout(
   if (hasOwn(value, 'columns')) {
     checkPositiveInteger(value['columns'], pointer(path, 'columns'), issues);
   }
+  validateSizes(value, DASHBOARD_SIZE_LIMITS, path, issues);
   if (hasOwn(value, 'gap') && typeof value['gap'] !== 'string') {
     addIssue(issues, pointer(path, 'gap'), 'INVALID_TYPE', 'Expected a gap string.');
   }
@@ -1009,6 +1042,9 @@ function validateWidget(
   }
   if (hasOwn(value, 'layout')) {
     validateWidgetLayout(value['layout'], pointer(path, 'layout'), issues);
+  }
+  if (hasOwn(value, 'style')) {
+    validateWidgetStyle(value['style'], pointer(path, 'style'), issues);
   }
   if (hasOwn(value, 'extensions')) {
     checkExtensionBag(value['extensions'], pointer(path, 'extensions'), issues);
