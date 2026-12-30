@@ -1,3 +1,4 @@
+import { SourcesComponent } from './features/sources/sources.component';
 import { BackendStatus } from './backend-status';
 import { Component, computed, signal } from '@angular/core';
 import {
@@ -34,11 +35,12 @@ interface ImportState {
 @Component({
   selector: 'studio-root',
   standalone: true,
-  imports: [BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
+  imports: [SourcesComponent, BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
+  readonly sourcesOpen = signal(false);
   readonly activePanel = signal<StudioPanel>('canvas');
   readonly inspectorError = signal<string | null>(null);
   readonly importState = signal<ImportState>({ status: 'idle', message: '', issues: [] });

@@ -17,6 +17,11 @@ LOCAL_ORIGINS = tuple(
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
     name: str = Field(default="Universal Dashboard Platform", min_length=1)
+    database_targets: tuple[str, ...] = ("127.0.0.1:55432",)
+    api_targets: tuple[str, ...] = (
+        "GET http://127.0.0.1:8011/districts",
+        "POST http://127.0.0.1:8011/query",
+    )
     env: str = "development"
     host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=1, le=65535)
@@ -49,7 +54,7 @@ class Settings(BaseModel):
         for field in cls.model_fields:
             raw = env.get("PLATFORM_" + field.upper())
             if raw is not None:
-                if field in ("origins", "providers"):
+                if field in ("origins", "providers", "database_targets", "api_targets"):
                     values[field] = tuple(dict.fromkeys(s.strip() for s in raw.split(",") if s.strip()))
                 else:
                     values[field] = raw

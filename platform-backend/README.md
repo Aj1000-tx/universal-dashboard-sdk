@@ -1,9 +1,8 @@
 # Universal Dashboard Platform API
 
-Phase 3 supplies local health checks, provider discovery and a platform metadata
-schema. Both Studio variants can use it without any analytics service installed.
-The SDK still consumes DashboardConfig v1 and DashboardData. The API does not
-receive drafts, credentials or business data.
+Dashboard Studio uses this local API for connection management, metadata discovery
+and bounded previews. The dashboard editor still renders mock data. No connection
+settings are mapped into DashboardConfig or the SDK's request bindings.
 
 ## Windows development
 
@@ -58,29 +57,117 @@ GET /api/health checks that the metadata tables exist. Success returns HTTP 200.
 
 An unavailable store returns HTTP 503 with status unavailable and no database
 details. GET /api/providers returns HTTP 200 with status ok and a providers
-array. Each entry has id, name, status and operational. All three descriptors
-are planned and operational is false. The catalog has no external calls.
+array. Native SQL and REST are implemented. Operational indicates connector
+availability, not that a particular destination or credential has been tested.
+Metabase remains planned. Discovery never contacts external systems.
 
-Startup creates data_sources (including the provider reference), saved_questions
-and dashboards (including schema version and configuration JSON) if absent.
-This SQLite file is exclusively for platform metadata. There are no write APIs,
-connector clients or credential fields. Before adding persistence, validate
-DashboardConfig against the SDK fixtures and reject embedded secrets.
+## Presentation walkthrough
 
-## Local boundary
+Use three PowerShell terminals. In the first two, start in platform-backend.
+Use the installed PostgreSQL 18 binaries or set PG_DEMO_BIN to their bin directory.
+The demo server uses a separate loopback port and creates only synthetic data.
+Do not point the demo setup script at an existing cluster.
 
-Keep the unauthenticated prototype on loopback. CORS limits browser origins
-and does not authenticate callers. Add identity, tenant isolation and server-side
-resource permissions before exposing customer operations. Require read-only
-business database credentials, bound parameters, identifier allowlists, query
-timeouts and resource limits. Future HTTP connectors need outbound destination
-controls, redirect and DNS checks. Keep secrets in backend secret storage and
-only opaque references in metadata. Never log connection details or tokens.
+1. First terminal, run the following once. Choose a unique reader password when
+   prompted. Setup refuses an occupied port or existing data/presentation-pg
+   directory. It starts a private cluster and creates dashboard_synthetic with
+   80 district_sales records. The generated owner password is discarded.
+   The reader role only receives SELECT on the demo table.
+
+```powershell
+.\.venv\Scripts\python.exe demo_postgres.py setup
+.\.venv\Scripts\python.exe -m app.main
+```
+
+2. Second terminal, start the local synthetic API.
+
+```powershell
+.\.venv\Scripts\python.exe demo_api.py
+```
+
+3. Third terminal, start Studio from the repository root as above. Add a card
+   and choose Data Sources, then Add Data Source. Choose PostgreSQL and enter
+   a display name, 127.0.0.1, 55432, dashboard_synthetic, dashboard_reader and
+   the password you chose. Test, save, discover schemas, choose public and
+   district_sales and preview up to 50 rows.
+4. Add a REST API connection using GET http://127.0.0.1:8011/districts.
+   Test and select data.records before saving. Optional query key district
+   accepts North, South, East or West. For POST choose http://127.0.0.1:8011/query
+   and enter {} in the optional masked JSON field. Confirm only an authorized
+   read-only request. Returning to Studio preserves the dashboard draft.
+5. Stop the three foreground processes with Ctrl+C. Stop the demo database
+   separately and use start instead of setup for subsequent presentations.
+
+```powershell
+.\.venv\Scripts\python.exe demo_postgres.py stop
+.\.venv\Scripts\python.exe demo_postgres.py start
+```
+
+## Source API
+
+All routes below are relative to /api/sources. See /docs for request shapes.
+
+| Method | Path | Operation |
+| --- | --- | --- |
+| GET, POST | empty | List or create |
+| POST | /test | Test an unsaved source |
+| GET, PUT, DELETE | /{id} | Read public settings, replace settings or remove local metadata |
+| POST | /{id}/test | Test a saved source |
+| POST | /{id}/schemas | Discover schemas |
+| POST | /{id}/tables | Discover tables using schema_name |
+| POST | /{id}/columns | Inspect types using schema_name and table |
+| POST | /{id}/preview | Preview database rows or JSON |
+
+Use JSON objects for operations, including an empty object when no parameters
+are needed. POST to the remote API requires confirm_post set to true for each
+test or preview. Saving and opening settings never execute a request.
+The path selector uses dotted object keys and array indexes. Preview path
+changes on a saved connection are local until edited and saved.
+
+## Local security and limits
+
+* Only configure trusted destinations. PLATFORM_DATABASE_TARGETS is a comma-separated
+  list of numeric IPv4:port entries. Default 127.0.0.1:55432. To enable an authorized
+  local MariaDB or MySQL service, append its confirmed address and port in .env
+  and restart FastAPI. For those engines schema discovery is scoped to the
+  configured database. Use a SELECT-only account on every engine.
+* PLATFORM_API_TARGETS contains exact comma-separated method and URL pairs.
+  Defaults are the two demo URLs above. Use numeric IPv4 or localhost.
+  HTTP is loopback-only. HTTPS needs a trusted certificate valid for the IP.
+  No variable hostnames, redirects, compressed responses or URL credentials.
+  Query parameters are entered separately. Use headers for tokens because
+  upstream systems can log URLs. Use only endpoints that do not echo secrets.
+* Request timeout 1 to 15 seconds. REST response limit 256 KiB, arrays limited
+  to 50 items. Database preview uses 50 rows, 200 columns maximum and truncates
+  long display strings. No arbitrary SQL input. SQLAlchemy quotes discovered
+  identifiers. Connections use read-only transactions and close after each action.
+* SQLite stores public name, engine, address, username and other public options
+  only, in data_sources and source_settings. Never put secrets in public fields.
+  Passwords, header values, parameters and request bodies are held only in the
+  single backend process. Re-enter them on each edit and after a restart.
+  Echoed private values may be redacted even if they also occur in business data.
+* Keep this unauthenticated prototype on loopback with trusted local users.
+  Anyone with local API access can use active sessions. Before deployment add
+  identity, tenant isolation, authorization, a secret manager, network egress
+  controls and transport security for business databases.
+
+## Verification
+
+With the demo cluster stopped and port 55432 free, opt into a separate temporary
+PostgreSQL integration test. Ordinary tests also run a local HTTP server and
+mock the MariaDB/MySQL driver boundary.
+
+```powershell
+$env:RUN_SYNTHETIC_PG = '1'
+.\.venv\Scripts\python.exe -m pytest -q
+Remove-Item Env:RUN_SYNTHETIC_PG
+.\.venv\Scripts\python.exe -m pip check
+```
 
 ## Verified environment
 
 Python 3.13.15 with bundled SQLite 3.50.4. Runtime dependencies are FastAPI
-0.170.6, Pydantic 2.14.4, Uvicorn 0.58.0 and python-dotenv 1.2.5. Tests use
+0.170.6, Pydantic 2.14.4, Uvicorn 0.58.0 and python-dotenv 1.2.5. SQLAlchemy 2.1.10 uses psycopg 3.3.11 with its binary distribution and PyMySQL 1.2.4 with RSA support. Tests use
 pytest 9.2.0 and HTTPX 0.29.0. requirements.txt pins the complete Windows
 environment including transitive dependencies. Starlette currently emits a
 deprecation warning for HTTPX in its test client.

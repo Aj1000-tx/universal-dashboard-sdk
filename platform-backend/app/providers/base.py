@@ -14,6 +14,8 @@ class ProviderDescriptor(BaseModel):
 
 
 class Provider(Protocol):
-    """Discovery only. No business-data operations are authorized in this phase."""
+    """Bounded operations executed only after destination checks."""
+
+    def run(self, source, action: str, schema: str, table_name: str) -> dict: ...
 
     def describe(self) -> ProviderDescriptor: ...

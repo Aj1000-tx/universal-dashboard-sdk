@@ -17,13 +17,13 @@ def settings(tmp_path):
 
 def test_startup_and_docs(settings):
     assert not settings.db.exists()
-    with TestClient(create_app(settings)) as client:
+    with TestClient(create_app(settings), base_url="http://127.0.0.1") as client:
         MetadataStore(settings.db).initialize()
         assert client.get("/api/health").json() == {
             "status": "ok", "name": settings.name, "version": VERSION,
         }
         assert "SwaggerUIBundle" in client.get("/docs").text
-        assert set(client.get("/openapi.json").json()["paths"]) == {"/api/health", "/api/providers"}
+        assert {"/api/health", "/api/providers", "/api/sources"} <= set(client.get("/openapi.json").json()["paths"])
         with closing(sqlite3.connect(settings.db)) as db:
             assert not db.execute("SELECT * FROM data_sources").fetchall()
             db.execute("DROP TABLE dashboards")
@@ -33,11 +33,12 @@ def test_startup_and_docs(settings):
 
 
 def test_providers(settings):
-    with TestClient(create_app(settings)) as client:
+    with TestClient(create_app(settings), base_url="http://127.0.0.1") as client:
         result = client.get("/api/providers").json()
         assert result["status"] == "ok"
         assert [entry["id"] for entry in result["providers"]] == list(settings.providers)
-        assert all(p["status"] == "planned" and not p["operational"] for p in result["providers"])
+        assert [p["operational"] for p in result["providers"]] == [True, True, False]
+        assert result["providers"][-1]["status"] == "planned"
 
 
 def test_environment(monkeypatch, tmp_path):
@@ -46,18 +47,18 @@ def test_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("PLATFORM_DB", str(tmp_path / "test.sqlite"))
     settings = Settings.load()
     assert settings.port == 8100
-    with TestClient(create_app(settings)) as client:
+    with TestClient(create_app(settings), base_url="http://127.0.0.1") as client:
         assert [p["id"] for p in client.get("/api/providers").json()["providers"]] == ["rest", "native-sql"]
 
 
 def test_cors(settings):
-    with TestClient(create_app(settings)) as client:
+    with TestClient(create_app(settings), base_url="http://127.0.0.1") as client:
         for origin in LOCAL_ORIGINS:
             response = client.get("/api/health", headers={"Origin": origin})
             assert response.headers["access-control-allow-origin"] == origin
         denied = client.get("/api/health", headers={"Origin": "https://outside.example"})
         assert "access-control-allow-origin" not in denied.headers
-        assert client.post("/api/providers").status_code == 405
+        assert client.post("/api/providers", json={}).status_code == 405
 
 
 @pytest.mark.parametrize("origin", ["*", "https://*.example", "http://user:pass@example.org", "https://example.org/path"])

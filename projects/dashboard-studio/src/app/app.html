@@ -7,6 +7,10 @@
     </div>
 
     <studio-backend-status />
+    <button class="studio-btn studio-btn-secondary" id="source-toggle" (click)="sourcesOpen.set(!sourcesOpen())">
+      {{ sourcesOpen() ? 'Back to Dashboard Studio' : 'Data Sources' }}
+    </button>
+    @if (!sourcesOpen()) {
     <div class="studio-toolbar-actions">
       <button type="button" class="studio-btn studio-btn-secondary" (click)="onNewDashboard()">New</button>
       <button type="button" class="studio-btn" (click)="store.undo()" [disabled]="!store.canUndo()">Undo</button>
@@ -22,7 +26,11 @@
         {{ validation().valid ? 'Valid config' : hasErrors() ? 'Validation errors' : 'Warnings only' }}
       </span>
     </div>
+    }
   </header>
+  @if (sourcesOpen()) {
+    <studio-sources />
+  } @else {
 
   @if (importState().status !== 'idle') {
     <div class="notice-bar" [class.notice-error]="importState().status === 'error'" [class.notice-success]="importState().status === 'success'" role="status">
@@ -112,4 +120,5 @@
       }
     </section>
   </main>
+  }
 </div>

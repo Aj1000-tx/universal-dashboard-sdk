@@ -4,6 +4,11 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, interval, map, merge, of, startWith, Subject, switchMap } from 'rxjs';
 
+export function platformBase(): string {
+  const meta = inject(DOCUMENT).querySelector<HTMLMetaElement>('meta[name="platform-api"]');
+  return (meta?.content.trim() ?? 'http://127.0.0.1:8000').replace(/\/+$/, '');
+}
+
 @Component({
   selector: 'studio-backend-status',
   template: `
@@ -34,8 +39,7 @@ export class BackendStatus {
 
   constructor() {
     const http = inject(HttpClient);
-    const meta = inject(DOCUMENT).querySelector<HTMLMetaElement>('meta[name="platform-api"]');
-    const base = (meta?.content.trim() ?? 'http://127.0.0.1:8000').replace(/\/+$/, '');
+    const base = platformBase();
     merge(interval(10000), this.retries).pipe(
       startWith(0),
       switchMap(() => http.get<{ status: string }>(base + '/api/health', { timeout: 3000 }).pipe(

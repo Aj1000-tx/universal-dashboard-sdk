@@ -49,6 +49,54 @@ describe('Studio App (Checkpoint 3)', () => {
     fixture.detectChanges();
   }
 
+  it('preserves the draft across Data Sources and never exports form secrets', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const root = fixture.nativeElement as HTMLElement;
+    const click = (selector: string) => {
+      root.querySelector<HTMLButtonElement>(selector)!.click();
+      render();
+    };
+    store.addWidget('statistic-card');
+    const initial = app.exportJson();
+    click('#source-toggle');
+    http.expectOne('http://127.0.0.1:8000/api/sources').flush({ sources: [] });
+    render();
+    click('#add-source');
+    const password = root.querySelector<HTMLInputElement>('#password')!;
+    expect(password.type).toBe('password');
+    password.value = 'test-only-placeholder';
+    password.dispatchEvent(new Event('input'));
+    click('#source-toggle');
+    expect(app.exportJson()).toBe(initial);
+    expect(root.querySelector('uds-dashboard-renderer')).toBeTruthy();
+  });
+
+  it('requires an explicit POST confirmation on each saved API preview', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('http://127.0.0.1:8000/api/health').flush({ status: 'ok' });
+    app.sourcesOpen.set(true);
+    render();
+    const api = 'http://127.0.0.1:8000/api/sources';
+    http.expectOne(api).flush({ sources: [{ id: 'abc', name: 'Query', kind: 'rest',
+      url: 'http://127.0.0.1:8011/query', method: 'POST', session: true }] });
+    render();
+    root.querySelector<HTMLButtonElement>('.entry')!.click();
+    render();
+    http.verify();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const preview = root.querySelector<HTMLButtonElement>('#preview')!;
+    preview.click();
+    http.verify();
+    preview.click();
+    const request = http.expectOne(api + '/abc/preview');
+    expect(request.request.body.confirm_post).toBe(true);
+    request.flush({ json: { records: [{ district: 'North' }] } });
+    render();
+    expect(root.querySelector('pre')?.textContent).toContain('North');
+    confirm.mockRestore();
+  });
+
   it('keeps the offline draft while retrying a failed backend check', () => {
     const http = TestBed.inject(HttpTestingController);
     const status = fixture.nativeElement.querySelector('studio-backend-status') as HTMLElement;

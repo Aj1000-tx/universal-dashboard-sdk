@@ -30,6 +30,10 @@ class MetadataStore:
                     schema_version INTEGER NOT NULL,
                     config_json TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS source_settings (
+                    source_id TEXT PRIMARY KEY NOT NULL REFERENCES data_sources(id) ON DELETE CASCADE,
+                    settings TEXT NOT NULL
+                );
                 COMMIT;
             """)
 
@@ -37,9 +41,9 @@ class MetadataStore:
         try:
             with closing(sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True, timeout=1)) as db:
                 count = db.execute(
-                    "SELECT count(*) FROM sqlite_schema WHERE type='table' AND name IN (?, ?, ?)",
-                    ("data_sources", "saved_questions", "dashboards"),
+                    "SELECT count(*) FROM sqlite_schema WHERE type='table' AND name IN (?, ?, ?, ?)",
+                    ("data_sources", "saved_questions", "dashboards", "source_settings"),
                 ).fetchone()[0]
-                return count == 3
+                return count == 4
         except sqlite3.Error:
             return False
