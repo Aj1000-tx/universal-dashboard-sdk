@@ -14,7 +14,7 @@ export type Visualization = typeof types[number];
 
 export function questionId(widget: DashboardWidget): string | undefined {
   return Object.values(widget.binding ?? {}).map(path =>
-    typeof path === 'string' ? /^q([a-f0-9]{32})\./.exec(path)?.[1] : undefined).find(Boolean);
+    typeof path === 'string' ? /^q([a-f0-9]{32}(?:_[a-f0-9]{32})?)\./.exec(path)?.[1] : undefined).find(Boolean);
 }
 
 export function numeric(result: Result, index: number): boolean {

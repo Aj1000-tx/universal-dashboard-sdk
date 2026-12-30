@@ -78,6 +78,12 @@
       <div #stage class="stage" (pointermove)="pointer($event, false)" (pointerup)="pointer($event, true)"
         (pointercancel)="cancel()" (lostpointercapture)="cancel()" (window:keydown.escape)="cancel()"
         (window:blur)="cancel()" (dragover)="palette($event, false)" (drop)="palette($event, true)">
+      @if (optionMessages().length) {
+        <button type="button" class="action-btn" (click)="reloadOptions.emit()">Reload filter options</button>
+        @for (pair of optionMessages(); track pair[0]) {
+          @if (pair[1].message) { <span role="status">{{ pair[0] }} &middot; {{ pair[1].message }}</span> }
+        }
+      }
       <uds-dashboard-renderer
         [config]="previewConfig()"
         [data]="previewData()"

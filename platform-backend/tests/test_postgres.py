@@ -43,6 +43,26 @@ def test_synthetic_database(monkeypatch):
                 saved = client.post("/api/questions", json={"query": query, "name": "Districts"}).json()
                 again = client.post("/api/questions/" + saved["id"] + "/run", json={})
                 assert again.json()["rows"] == result["rows"]
+                url = "/api/questions/" + saved["id"]
+                assert client.get(url + "/targets").status_code == 200
+                for source in [dict(kind="database", id=query["source_id"], **target),
+                               dict(kind="question", id=saved["id"])]:
+                    options = client.post("/api/questions/options", json={**source, "field": "district"})
+                    assert options.json()["options"] == ["East", "North", "South", "West"]
+                north = {"column": "district", "op": "eq", "value": "North"}
+                runtime = client.post(url + "/run", json={"filters": [north]}).json()
+                assert runtime["rows"] == [{"district": "North", "sum_sales": 15260}]
+                assert "North" not in runtime["sql"]
+                assert client.post(url + "/run", json={}).json()["rows"] == result["rows"]
+                for invalid in [{"filters": [{**north, "column": "unknown"}]},
+                                {"filters": [{**north, "column": "sales"}]},
+                                {"parameters": {"url": "North"}}]:
+                    assert client.post(url + "/run", json=invalid).status_code == 400
+                limited = client.post("/api/questions", json={
+                    "query": {**query, "filters": [north]}, "name": "North only"}).json()
+                conflict = client.post("/api/questions/" + limited["id"] + "/run",
+                                       json={"filters": [{**north, "value": "East"}]})
+                assert conflict.json()["rows"] == []
                 query["filters"] = [{"column": "district", "op": "eq", "value": "North"}]
                 filtered = client.post("/api/questions/run", json={"query": query}).json()
                 assert filtered["rows"] == [{"district": "North", "sum_sales": 15260}]

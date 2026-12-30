@@ -47,11 +47,12 @@ class RestProvider:
     def describe(self):
         return ProviderDescriptor(id="rest", name="REST API", status="implemented", operational=True)
 
-    def run(self, source: Source, action: str, schema: str, table_name: str):
+    def run(self, source: Source, action: str, schema: str, table_name: str, *, public_params=None):
         if action not in ("test", "preview"):
             raise SourceError("Database discovery requires a database connection.")
         endpoint = urlsplit(source.url)
         params = {k: v.get_secret_value() for k, v in source.params.items()}
+        outgoing = {**params, **(public_params or {})}
         headers = {k.lower(): v.get_secret_value() for k, v in source.headers.items()}
         for key, value in headers.items():
             if (not re.fullmatch("[a-z0-9_-]+", key) or key in BLOCKED
@@ -61,7 +62,7 @@ class RestProvider:
         raw = source.body.get_secret_value()
         if raw and source.method != "POST":
             raise SourceError("Only POST can have a body.")
-        if len(raw.encode()) > 32768 or len(urlencode(params)) > 8192 or sum(map(len, headers.values())) > 16384:
+        if len(raw.encode()) > 32768 or len(urlencode(outgoing)) > 8192 or sum(map(len, headers.values())) > 16384:
             raise SourceError("Request exceeds the local size limit.")
         secrets = set()
         collect(headers, secrets)
@@ -73,7 +74,7 @@ class RestProvider:
                 raise SourceError("Enter a valid JSON body.") from None
             headers["content-type"] = "application/json"
         headers["accept-encoding"] = "identity"
-        path = (endpoint.path or "/") + ("?" + urlencode(params) if params else "")
+        path = (endpoint.path or "/") + ("?" + urlencode(outgoing) if outgoing else "")
         transport = HTTPSConnection if endpoint.scheme == "https" else HTTPConnection
         conn = transport(address(endpoint.hostname or ""), endpoint.port, timeout=source.timeout)
         deadline = monotonic() + source.timeout

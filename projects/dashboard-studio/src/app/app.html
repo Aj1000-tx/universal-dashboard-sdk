@@ -7,13 +7,16 @@
     </div>
 
     <studio-backend-status />
-    <button class="studio-btn studio-btn-secondary" id="source-toggle" (click)="questionsOpen.set(false); sourcesOpen.set(!sourcesOpen())">
+    <button class="studio-btn studio-btn-secondary" id="source-toggle" (click)="filtersOpen.set(false); questionsOpen.set(false); sourcesOpen.set(!sourcesOpen())">
       {{ sourcesOpen() ? 'Back to Dashboard Studio' : 'Data Sources' }}
     </button>
-    <button class="studio-btn studio-btn-secondary" id="questions-toggle" (click)="sourcesOpen.set(false); questionsOpen.set(!questionsOpen())">
+    <button class="studio-btn studio-btn-secondary" id="questions-toggle" (click)="filtersOpen.set(false); sourcesOpen.set(false); questionsOpen.set(!questionsOpen())">
       {{ questionsOpen() ? 'Back to Dashboard Studio' : 'Questions' }}
     </button>
-    @if (!sourcesOpen() && !questionsOpen()) {
+    <button class="studio-btn studio-btn-secondary" id="filters-toggle" (click)="sourcesOpen.set(false); questionsOpen.set(false); filtersOpen.set(!filtersOpen())">
+      {{ filtersOpen() ? 'Back to Dashboard Studio' : 'Filters' }}
+    </button>
+    @if (!sourcesOpen() && !questionsOpen() && !filtersOpen()) {
     <div class="studio-toolbar-actions">
       <button type="button" class="studio-btn studio-btn-secondary" (click)="onNewDashboard()">New</button>
       <button type="button" class="studio-btn" (click)="store.undo()" [disabled]="!store.canUndo()">Undo</button>
@@ -31,7 +34,11 @@
     </div>
     }
   </header>
-  @if (sourcesOpen()) {
+  @if (filtersOpen()) {
+    @defer {
+      <studio-filters (done)="filtersOpen.set(false); setActivePanel('canvas')" />
+    }
+  } @else if (sourcesOpen()) {
     <studio-sources />
   } @else if (questionsOpen()) {
     <studio-questions (add)="live.attach($event); questionsOpen.set(false); setActivePanel('canvas')" />
@@ -74,6 +81,8 @@
         [config]="store.config()"
         [previewData]="live.data()"
         [liveStates]="live.states()"
+        [optionStates]="options.states()"
+        (reloadOptions)="options.reload()"
         (refreshQuestion)="live.refresh($event)"
         [filterValues]="store.previewFilterValues()"
         [previewBreakpoint]="store.previewBreakpoint()"

@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
+  dashboardDefaults, validateDashboardConfig,
   DASHBOARD_CONFIG_SCHEMA_VERSION,
   DASHBOARD_SIZE_LIMITS, isPixelSize, type DashboardWidgetStyle,
   type DashboardBreakpoint,
@@ -406,6 +407,19 @@ export class StudioEditorStore {
     this.dirty.set(false);
   }
 
+  configureFilters(next: DashboardConfig): boolean {
+    if (!validateDashboardConfig(next).valid) return false;
+    this.commitIfChanged(() => next, this.selectedWidgetId());
+    this.previewFilterValues.set(dashboardDefaults(next.filters ?? []));
+    return true;
+  }
+
+  private restoreFilters(next: DashboardConfig): void {
+    if (JSON.stringify(next.filters) !== JSON.stringify(this.config().filters)) {
+      this.previewFilterValues.set(dashboardDefaults(next.filters ?? []));
+    }
+  }
+
   setPreviewFilterValues(values: DashboardFilterValues): void {
     this.previewFilterValues.set(values);
   }
@@ -419,7 +433,7 @@ export class StudioEditorStore {
     // Import is an explicit user action: record one undo step and clear redo.
     const next: DashboardConfig = { ...cloneConfig(config), schemaVersion: DASHBOARD_CONFIG_SCHEMA_VERSION };
     this.commit(() => next, next.widgets[0]?.id ?? null);
-    this.previewFilterValues.set({});
+    this.previewFilterValues.set(dashboardDefaults(next.filters ?? []));
   }
 
   selectWidget(id: string | null): void {
@@ -786,6 +800,7 @@ export class StudioEditorStore {
     const previous = past[past.length - 1];
     this.past.set(past.slice(0, -1));
     this.future.update((future) => [{ config: cloneConfig(this.config()), selectedWidgetId: this.selectedWidgetId() }, ...future].slice(0, HISTORY_LIMIT));
+    this.restoreFilters(previous.config);
     this.config.set(cloneConfig(previous.config));
     this.selectedWidgetId.set(this.resolveSelection(previous.config, previous.selectedWidgetId));
     this.dirty.set(this.past().length > 0);
@@ -798,6 +813,7 @@ export class StudioEditorStore {
     const next = future[0];
     this.future.set(future.slice(1));
     this.past.update((past) => [...past, { config: cloneConfig(this.config()), selectedWidgetId: this.selectedWidgetId() }].slice(-HISTORY_LIMIT));
+    this.restoreFilters(next.config);
     this.config.set(cloneConfig(next.config));
     this.selectedWidgetId.set(this.resolveSelection(next.config, next.selectedWidgetId));
     this.dirty.set(true);

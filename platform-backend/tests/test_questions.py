@@ -114,9 +114,52 @@ def test_post_guard_refresh_and_expired_session(tmp_path, monkeypatch):
         assert client.get("/api/questions").json()["questions"][0]["id"] == saved["id"]
         assert client.post(url, json={}).status_code == 409
         assert client.post("/api/questions/run", json={"query": query}).status_code == 409
+        assert client.get(url[:-4] + "/targets").status_code == 409
+        for kind, key in [("rest", source["id"]), ("question", saved["id"])]:
+            assert client.post("/api/questions/options", json={
+                "kind": kind, "id": key, "field": "name", "path": "data"}).status_code == 409
         assert not calls
         for expected in (1, 2):
             assert client.post(url, json={"confirm_post": True}).json()["rows"] == [{"count": expected}]
     with TestClient(create_app(settings), base_url="http://127.0.0.1") as client:
         assert client.post(url, json={"confirm_post": True}).status_code == 409
         assert len(calls) == 2
+
+
+def test_public_get_parameters(tmp_path, monkeypatch):
+    calls = []
+
+    def response(*args, **kwargs):
+        calls.append(kwargs)
+        return {"json": {"data": ROWS}}
+
+    monkeypatch.setattr(REGISTRY["rest"], "run", response)
+    with TestClient(create_app(Settings(db=tmp_path / "metadata.sqlite")), base_url="http://127.0.0.1") as client:
+        source = client.post("/api/sources", json={"name": "GET", "kind": "rest", "method": "GET",
+                                                  "url": "http://127.0.0.1:8011/districts"}).json()["source"]
+        query = {"source_id": source["id"], "path": "data", "columns": ["name"]}
+        saved = client.post("/api/questions", json={"query": query, "name": "Names"}).json()
+        url = "/api/questions/" + saved["id"] + "/run"
+        for key in ["url", "Authorization", "api_key", "headers"]:
+            assert client.post(url, json={"parameters": {key: "x"}}).status_code == 400
+        assert not calls
+        assert client.post(url, json={"parameters": {"district": "A"}}).status_code == 200
+        assert calls == [{"public_params": {"district": "A"}}]
+        options = client.post("/api/questions/options", json={
+            "kind": "rest", "id": source["id"], "field": "name", "path": "data"})
+        assert options.json()["options"] == ["A", "B", "C"]
+
+
+def test_rest_date_range(monkeypatch):
+    rows = [{"day": "2026-10-01"}, {"day": "2026-11-01"}]
+    monkeypatch.setattr(REGISTRY["rest"], "run", lambda *_: {"json": {"data": rows}})
+    source = Source(kind="rest", name="Test", url="http://127.0.0.1:8011/districts")
+    query = Query(source_id=SOURCE, columns=["day"], path="data", filters=[
+        {"column": "day", "op": "gte", "value": "2026-10-01"},
+        {"column": "day", "op": "lte", "value": "2026-10-31"},
+    ])
+    assert api_query(source, query, describe=True) == {"day": "date"}
+    assert api_query(source, query)["rows"] == rows[:1]
+    query.filters[0].value = "2026-02-30"
+    with pytest.raises(SourceError):
+        api_query(source, query)

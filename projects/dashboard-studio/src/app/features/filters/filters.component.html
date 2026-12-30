@@ -1,0 +1,101 @@
+<main>
+  <aside>
+    <h2>Dashboard filters</h2>
+    <button id="add-filter" (click)="edit()">+ Add filter</button>
+    @for (f of store.config().filters; track f.key) {
+      <button class="saved" [class.active]="original === f.key" (click)="edit(f)">{{ f.label }} &middot; {{ f.type }}</button>
+    } @empty { <p>No filters yet. Create one to connect live widgets.</p> }
+  </aside>
+  <section>
+    <h2>{{ original ? 'Edit filter' : 'New filter' }}</h2>
+    <div class="line">
+      <label>Display label<input id="filter-label" placeholder="District" [(ngModel)]="label"></label>
+      <label>Unique key<input id="filter-key" placeholder="district" [(ngModel)]="key"></label>
+      <label>Control<select id="filter-type" [ngModel]="type" (ngModelChange)="changeType($event)">
+        <option value="dropdown">Dropdown</option><option value="date-range">Date range</option>
+        <option value="text">Text</option><option value="number">Number</option>
+      </select></label>
+      <label class="field"><input type="checkbox" [(ngModel)]="required"> Required</label>
+    </div>
+    @if (type === 'dropdown') {
+      <h3>Dropdown options</h3>
+      <div class="line">
+        <label>Source<select id="option-mode" [ngModel]="mode" (ngModelChange)="chooseMode($event)">
+          <option value="manual">Manual</option><option value="database">Database column</option>
+          <option value="question">Saved question</option><option value="rest">REST GET field</option>
+        </select></label>
+        @if (mode !== 'manual') {
+          <label>Connection or question<select id="option-source" [ngModel]="source?.id || ''" (ngModelChange)="chooseSource($event)">
+            <option disabled value="">Select source</option>
+            @for (item of choices; track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+          </select></label>
+          @if (source) {
+            <studio-options [source]="source" [questionFields]="questionFields" (changeSource)="optionSource($event)" />
+          }
+        }
+      </div>
+      @if (mode === 'manual') {
+        @for (option of manual; track option; let i = $index) {
+          <div class="line">
+            <label>Label<input class="option-label" [(ngModel)]="option.label"></label>
+            <label>Value<input placeholder="Same as label" [(ngModel)]="option.value"></label>
+            <button (click)="manual.splice(i,1)">Remove</button>
+          </div>
+        }
+        <button (click)="manual.push({label:'',value:''})">+ Option</button>
+      } @else {
+        <p role="status">{{ preview().message || preview().options.length + ' options (maximum 200)' }}</p>
+      }
+      <div class="line">
+        <label>Default<select id="filter-default" [(ngModel)]="value">
+          <option value="">No default</option>
+          @for (o of mode === 'manual' ? manual : preview().options; track $index) {
+            <option [value]="o.value || o.label">{{ o.label }}</option>
+          }
+        </select></label>
+      </div>
+    } @else if (type === 'date-range') {
+      <div class="line">
+        <label>Default start<input type="date" [(ngModel)]="start"></label>
+        <label>Default end<input type="date" [(ngModel)]="end"></label>
+      </div>
+    } @else {
+      <label>Default<input [type]="type" [(ngModel)]="value"></label>
+    }
+    <h3>Connect live widgets</h3>
+    <p>Choose a target per widget. Active conditions are combined with AND. Blank targets are disconnected.</p>
+    @for (link of links; track link.widget.id) {
+      <article>
+        <strong>{{ link.widget.title }}</strong> &middot; {{ link.widget.type }}
+        @if (targets()[link.id] === undefined) { <p>Loading targets...</p> }
+        @else if (!targets()[link.id]) { <p>Unavailable. Check the session. POST sources are excluded.</p> }
+        @else if (!candidates(link).length) { <p>No compatible fields.</p> }
+        @for (bound of bounds; track $index) {
+          <div class="line">
+            <label>{{ bound || 'Target' }}
+              <select class="target" [ngModel]="selected(link,bound)" (ngModelChange)="connect(link,bound,$event)">
+                <option value="">Disconnected</option>
+                @for (item of candidates(link); track item.id) { <option [value]="item.id">{{ item.name }}</option> }
+              </select>
+            </label>
+            @if (mapping(link,bound); as m) {
+              <label>Operator<select [(ngModel)]="m.op">
+                @for (op of ops(link,m); track op) { <option [value]="op">{{ operators[op] }}</option> }
+              </select></label>
+              <button (click)="connect(link,bound,'')">Disconnect</button>
+            }
+          </div>
+        }
+        @if (canCross(link)) {
+          <label class="field"><input class="cross" type="checkbox" [(ngModel)]="link.cross"> Set this filter when a bar is selected</label>
+        }
+      </article>
+    } @empty { <p>Add a live visualization from Questions to create mappings.</p> }
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    <div class="line">
+      <button class="primary" id="save-filter" (click)="save()">Save filter</button>
+      @if (original) { <button class="delete" (click)="save(true)">Delete filter</button> }
+      <button (click)="done.emit()">Cancel</button>
+    </div>
+  </section>
+</main>

@@ -1,3 +1,5 @@
+import { FiltersComponent } from './features/filters/filters.component';
+import { DynamicOptions } from './features/filters/dynamic-options';
 import { QuestionsComponent } from './features/questions/questions.component';
 import { LiveQuestions } from './features/questions/live-questions';
 import { SourcesComponent } from './features/sources/sources.component';
@@ -36,8 +38,8 @@ interface ImportState {
 @Component({
   selector: 'studio-root',
   standalone: true,
-  providers: [LiveQuestions],
-  imports: [QuestionsComponent, SourcesComponent, BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
+  providers: [LiveQuestions, DynamicOptions],
+  imports: [FiltersComponent, QuestionsComponent, SourcesComponent, BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -47,9 +49,10 @@ export class App {
   readonly inspectorError = signal<string | null>(null);
   readonly importState = signal<ImportState>({ status: 'idle', message: '', issues: [] });
   readonly exportNotice = signal<string | null>(null);
+  readonly filtersOpen = signal(false);
   readonly questionsOpen = signal(false);
 
-  constructor(readonly store: StudioEditorStore, readonly live: LiveQuestions) {}
+  constructor(readonly store: StudioEditorStore, readonly live: LiveQuestions, readonly options: DynamicOptions) {}
 
   readonly validation = computed<DashboardConfigValidationResult>(() => validateDashboardConfig(this.store.config()));
   readonly selectedTitle = computed(() => this.store.selectedWidget()?.title ?? '(none)');

@@ -5,7 +5,27 @@ export interface DashboardFilterOption {
   value: string;
 }
 
+export interface DashboardOptionSource {
+  kind: 'database' | 'rest' | 'question';
+  id: string;
+  field: string;
+  schema_name?: string;
+  table?: string;
+  path?: string;
+}
+
+export interface DashboardScalarFilter {
+  key: string;
+  label: string;
+  type: 'text' | 'number';
+  required?: boolean;
+  defaultValue?: string;
+}
+
 export interface DashboardDropdownFilter {
+  optionSource?: DashboardOptionSource;
+  required?: boolean;
+  defaultValue?: string;
   key: string;
   label: string;
   type: 'dropdown';
@@ -17,9 +37,12 @@ export interface DashboardDateRangeFilter {
   key: string;
   label: string;
   type: 'date-range';
+  required?: boolean;
+  defaultStart?: string;
+  defaultEnd?: string;
 }
 
-export type DashboardFilter = DashboardDropdownFilter | DashboardDateRangeFilter;
+export type DashboardFilter = DashboardDropdownFilter | DashboardDateRangeFilter | DashboardScalarFilter;
 
 export interface DashboardDateRangeValue {
   startDate: string | null;
@@ -28,6 +51,12 @@ export interface DashboardDateRangeValue {
 
 export type DashboardFilterValue = string | null | DashboardDateRangeValue;
 export type DashboardFilterValues = Record<string, DashboardFilterValue>;
+
+export function dashboardDefaults(filters: readonly DashboardFilter[]): DashboardFilterValues {
+  return Object.fromEntries(filters.map(filter => [filter.key, filter.type === 'date-range'
+    ? { startDate: filter.defaultStart || null, endDate: filter.defaultEnd || null }
+    : filter.defaultValue || null]));
+}
 
 @Component({
   selector: 'uds-dashboard-filters',
@@ -45,9 +74,7 @@ export class DashboardFilters implements OnChanges {
   ngOnChanges(): void {
     const values = this.values();
 
-    if (values) {
-      this.selectedValues.set(values);
-    }
+    this.selectedValues.set({ ...dashboardDefaults(this.filters()), ...values });
   }
 
   dropdownValue(key: string): string {
@@ -74,6 +101,10 @@ export class DashboardFilters implements OnChanges {
 
     values[key] = { ...dateRange, [bound]: value || null };
     this.emitValues(values);
+  }
+
+  reset(): void {
+    this.emitValues(dashboardDefaults(this.filters()));
   }
 
   clear(): void {

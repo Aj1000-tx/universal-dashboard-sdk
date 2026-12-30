@@ -64,3 +64,16 @@ class Save(StrictModel):
 
 class Refresh(StrictModel):
     confirm_post: bool = False
+    filters: list[Filter] = Field(default_factory=list, max_length=20)
+    parameters: dict[Name, Annotated[str, Field(min_length=1, max_length=200)]] = Field(
+        default_factory=dict, max_length=8
+    )
+
+
+class Options(StrictModel):
+    kind: Literal["database", "question", "rest"]
+    id: str = Field(pattern="^[a-f0-9]{32}$")
+    field: Name
+    schema_name: str = Field(default="", max_length=128)
+    table: str = Field(default="", max_length=128)
+    path: str = Field(default="", max_length=256)

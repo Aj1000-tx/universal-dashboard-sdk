@@ -1,13 +1,36 @@
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { DashboardData, DashboardWidget } from 'dashboard-sdk';
+import type { DashboardData, DashboardWidget, DashboardFilterValues, DashboardFilter } from 'dashboard-sdk';
 import { platformBase } from '../../backend-status';
 import { StudioEditorStore } from '../../state/studio-editor.store';
 import { DEFAULT_PREVIEW_DATA } from '../preview/default-preview-data';
 import { questionData, questionId, type Result } from './visualization';
 
-export interface LiveState { message: string; loading?: boolean; data?: DashboardData; post?: boolean }
+export function runtimeFilters(widget: DashboardWidget, definitions: DashboardFilter[], values: DashboardFilterValues) {
+  const filters: { column: string; op: string; value: string }[] = [];
+  const parameters: Record<string, string> = Object.create(null);
+  for (const link of widget.filterMappings ?? []) {
+    const definition = definitions.find(f => f.key === link.filterKey);
+    const input = values[link.filterKey];
+    const range = input && typeof input === 'object' ? input : null;
+    if (range?.startDate && range.endDate && range.startDate > range.endDate) {
+      return { error: 'Choose a valid date range.' };
+    }
+    const value = link.filterField ? range?.[link.filterField] : typeof input === 'string' ? input : null;
+    if (!value) {
+      if (definition?.required) return { error: 'Required: ' + definition.label };
+      continue;
+    }
+    if (link.target === 'query') {
+      if (Object.hasOwn(parameters, link.field)) return { error: 'Duplicate query parameter mapping.' };
+      parameters[link.field] = value;
+    } else filters.push({ column: link.field, op: link.op, value });
+  }
+  return { filters, parameters };
+}
+
+export interface LiveState { signature?: string; message: string; loading?: boolean; data?: DashboardData; post?: boolean }
 
 @Injectable()
 export class LiveQuestions {
@@ -24,13 +47,23 @@ export class LiveQuestions {
 
   constructor() {
     effect(() => {
-      const active = new Set(this.store.widgets().map(questionId).filter((id): id is string => !!id));
+      const widgets = this.store.widgets();
+      const definitions = this.store.config().filters ?? [];
+      const values = this.store.previewFilterValues();
+      const active = new Set(widgets.map(questionId).filter((id): id is string => !!id));
       untracked(() => {
         const states = this.states();
         if (Object.keys(states).some(id => !active.has(id))) {
           this.states.set(Object.fromEntries(Object.entries(states).filter(([id]) => active.has(id))));
         }
-        for (const id of active) if (!states[id]) this.refresh(id);
+        for (const id of active) {
+          const widget = widgets.find(w => questionId(w) === id)!;
+          const body = runtimeFilters(widget, definitions, values);
+          const signature = JSON.stringify(body);
+          if (!states[id] || (states[id].signature !== signature && widget.filterMappings?.length)) {
+            this.refresh(id, true);
+          }
+        }
       });
     });
   }
@@ -47,23 +80,32 @@ export class LiveQuestions {
     this.store.addQuestionWidget(widget);
   }
 
-  refresh(id: string): void {
+  refresh(id: string, automatic = false): void {
     const current = this.states()[id];
-    if (current?.loading) return;
+    const widget = this.store.widgets().find(w => questionId(w) === id);
+    if (!widget || (current?.loading && !automatic)) return;
+    const body = runtimeFilters(widget, this.store.config().filters ?? [], this.store.previewFilterValues());
+    const signature = JSON.stringify(body);
+    if (body.error || (current?.post && automatic)) {
+      this.states.update(s => ({ ...s, [id]: { signature, post: current?.post,
+        message: body.error || 'Confirm POST refresh to apply filters.' } }));
+      return;
+    }
     const post = current?.post ?? false;
     if (post && !confirm('Run this authorized read-only POST now?')) return;
-    const pending = { ...current, message: 'Refreshing...', loading: true };
+    const previous = current?.signature === signature ? current?.data : undefined;
+    const pending = { data: previous, post, signature, message: 'Refreshing...', loading: true };
     this.states.update(s => ({ ...s, [id]: pending }));
     const finish = (state: LiveState) => this.states.update(s =>
-      s[id] === pending ? { ...s, [id]: state } : s);
-    this.http.post<Result>(this.base + '/api/questions/' + id + '/run',
-      { confirm_post: post }, { timeout: 30000 }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      s[id] === pending ? { ...s, [id]: { ...state, signature } } : s);
+    this.http.post<Result>(this.base + '/api/questions/' + id.split('_')[0] + '/run',
+      { confirm_post: post, ...body }, { timeout: 30000 }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: result => finish({ data: questionData(result), post,
-        message: result.scope === 'bounded-api' ? 'Bounded API sample' : result.rows.length + ' database rows' }),
+        message: result.rows.length === 0 ? 'No matching records' : result.scope === 'bounded-api' ? 'Bounded API sample' : result.rows.length + ' database rows' }),
       error: error => {
         const detail = error.error?.detail;
-        finish({ data: current?.data, post: post || detail?.startsWith?.('POST requires'),
-          message: (current?.data ? 'Showing previous results. ' : '') +
+        finish({ data: previous, post: post || detail?.startsWith?.('POST requires'),
+          message: (previous ? 'Showing previous results. ' : '') +
             (typeof detail === 'string' ? detail : 'Backend unavailable. Retry when connected.') });
       },
     });

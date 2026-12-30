@@ -96,7 +96,7 @@ const ROOT_KEYS = new Set([
   'extensions',
 ]);
 
-const WIDGET_BASE_KEYS = new Set(['id', 'type', 'title', 'visible', 'layout', 'style', 'extensions']);
+const WIDGET_BASE_KEYS = new Set(['id', 'type', 'title', 'visible', 'layout', 'style', 'filterMappings', 'extensions']);
 
 const WIDGET_SPECIFIC_KEYS: Record<string, Set<string>> = {
   'statistic-card': new Set(['title', 'subtitle', 'binding']),
@@ -181,8 +181,9 @@ const GRID_PLACEMENT_KEYS = new Set(['column', 'row', 'columnSpan', 'rowSpan']);
 const SELECTION_KEYS = new Set(['filterKey', 'valueField', 'labelField']);
 const DATA_TABLE_COLUMN_KEYS = new Set(['key', 'label', 'sortable']);
 const DROPDOWN_OPTION_KEYS = new Set(['label', 'value']);
-const DROPDOWN_FILTER_KEYS = new Set(['key', 'label', 'type', 'options', 'placeholder']);
-const DATE_RANGE_FILTER_KEYS = new Set(['key', 'label', 'type']);
+const SCALAR_FILTER_KEYS = new Set(['key', 'label', 'type', 'required', 'defaultValue']);
+const DROPDOWN_FILTER_KEYS = new Set([...SCALAR_FILTER_KEYS, 'options', 'placeholder', 'optionSource']);
+const DATE_RANGE_FILTER_KEYS = new Set(['key', 'label', 'type', 'required', 'defaultStart', 'defaultEnd']);
 const API_REQUEST_KEYS = new Set(['url', 'method', 'headers', 'body', 'responsePath']);
 const FILTER_BINDING_KEYS = new Set(['filterKey', 'filterField', 'target', 'paramName']);
 const DATA_SOURCE_KEYS = new Set(['id', 'request', 'filterBindings']);
@@ -722,11 +723,34 @@ function validateFilter(
     addIssue(issues, pointer(path, 'type'), 'REQUIRED', 'Missing required property "type".');
   }
   const type = value['type'];
-  if (type !== 'dropdown' && type !== 'date-range') {
-    addIssue(issues, pointer(path, 'type'), 'INVALID_VALUE', 'Filter type must be "dropdown" or "date-range".');
+  if (type !== 'dropdown' && type !== 'date-range' && type !== 'text' && type !== 'number') {
+    addIssue(issues, pointer(path, 'type'), 'INVALID_VALUE', 'Unknown filter type.');
     return;
   }
-  checkKnownKeys(value, type === 'dropdown' ? DROPDOWN_FILTER_KEYS : DATE_RANGE_FILTER_KEYS, path, issues);
+  const keys = type === 'dropdown' ? DROPDOWN_FILTER_KEYS : type === 'date-range' ? DATE_RANGE_FILTER_KEYS : SCALAR_FILTER_KEYS;
+  checkKnownKeys(value, keys, path, issues);
+  if (hasOwn(value, 'required') && typeof value['required'] !== 'boolean') {
+    addIssue(issues, path, 'INVALID_TYPE', 'Expected boolean required flag.');
+  }
+  for (const key of ['defaultValue', 'defaultStart', 'defaultEnd']) {
+    if (hasOwn(value, key) && typeof value[key] !== 'string') addIssue(issues, pointer(path, key), 'INVALID_TYPE', 'Expected a string.');
+  }
+  if (type === 'dropdown' && hasOwn(value, 'optionSource')) {
+    const src = value['optionSource'];
+    const at = pointer(path, 'optionSource');
+    if (!isPlainRecord(src)) addIssue(issues, at, 'INVALID_TYPE', 'Expected an option source.');
+    else {
+      checkKnownKeys(src, new Set(['kind', 'id', 'field', 'schema_name', 'table', 'path']), at, issues);
+      if (!['database', 'rest', 'question'].some(k => k === src['kind']) ||
+          typeof src['id'] !== 'string' || !/^[a-f0-9]{32}$/.test(src['id'])) {
+        addIssue(issues, at, 'INVALID_VALUE', 'Invalid option source kind or ID.');
+      }
+      checkNonEmptyString(src['field'], pointer(at, 'field'), issues);
+      for (const key of ['schema_name', 'table', 'path']) {
+        if (hasOwn(src, key) && typeof src[key] !== 'string') addIssue(issues, pointer(at, key), 'INVALID_TYPE', 'Expected a string.');
+      }
+    }
+  }
   for (const key of ['key', 'label']) {
     if (!hasOwn(value, key)) {
       addIssue(issues, pointer(path, key), 'REQUIRED', `Missing required property "${key}".`);
@@ -1229,6 +1253,34 @@ function checkCrossFieldRules(
         }
       }
 
+      if (hasOwn(widget, 'filterMappings')) {
+        const mappings = widget['filterMappings'];
+        const at = pointer(widgetPath, 'filterMappings');
+        if (!Array.isArray(mappings) || mappings.length > 20) {
+          addIssue(issues, at, 'INVALID_VALUE', 'Expected at most 20 mappings.');
+        } else mappings.forEach((m, index) => {
+          const path = pointer(at, index);
+          if (!isPlainRecord(m)) {
+            addIssue(issues, path, 'INVALID_TYPE', 'Expected a filter mapping.');
+            return;
+          }
+          checkKnownKeys(m, new Set(['filterKey', 'field', 'op', 'target', 'filterField']), path, issues);
+          checkNonEmptyString(m['field'], pointer(path, 'field'), issues);
+          const key = m['filterKey'];
+          if (typeof key !== 'string' || !filterTypes.has(key)) {
+            addIssue(issues, path, 'UNKNOWN_REFERENCE', 'Choose an existing filter.');
+          } else if (filterTypes.get(key) === 'date-range'
+            ? m['filterField'] !== 'startDate' && m['filterField'] !== 'endDate'
+            : hasOwn(m, 'filterField')) {
+            addIssue(issues, path, 'INVALID_VALUE', 'Only date ranges require a bound.');
+          }
+          if (!['field', 'query'].some(t => t === m['target']) ||
+              !['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains'].some(op => op === m['op']) ||
+              (m['target'] === 'query' && m['op'] !== 'eq')) {
+            addIssue(issues, path, 'INVALID_VALUE', 'Invalid filter target or operator.');
+          }
+        });
+      }
       const selection = widget['selection'];
       if (isPlainRecord(selection) && typeof selection['filterKey'] === 'string') {
         const filterKey = selection['filterKey'];

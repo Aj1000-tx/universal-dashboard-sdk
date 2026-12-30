@@ -200,6 +200,18 @@
       },
       "additionalProperties": false
     },
+    "optionSource": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "id", "field"],
+      "properties": {
+        "kind": { "enum": ["database", "rest", "question"] },
+        "id": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
+        "field": { "$ref": "#/$defs/nonEmptyString" },
+        "schema_name": { "type": "string" },
+        "table": { "type": "string" },
+        "path": { "type": "string" }
+      }
+    },
     "filter": {
       "oneOf": [
         {
@@ -209,6 +221,9 @@
             "key": { "$ref": "#/$defs/safeKey" },
             "label": { "$ref": "#/$defs/nonEmptyString" },
             "type": { "const": "dropdown" },
+            "required": { "type": "boolean" },
+            "defaultValue": { "type": "string" },
+            "optionSource": { "$ref": "#/$defs/optionSource" },
             "options": {
               "type": "array",
               "items": {
@@ -231,7 +246,22 @@
           "properties": {
             "key": { "$ref": "#/$defs/safeKey" },
             "label": { "$ref": "#/$defs/nonEmptyString" },
-            "type": { "const": "date-range" }
+            "type": { "const": "date-range" },
+            "required": { "type": "boolean" },
+            "defaultStart": { "type": "string" },
+            "defaultEnd": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["key", "label", "type"],
+          "properties": {
+            "key": { "$ref": "#/$defs/safeKey" },
+            "label": { "$ref": "#/$defs/nonEmptyString" },
+            "type": { "enum": ["text", "number"] },
+            "required": { "type": "boolean" },
+            "defaultValue": { "type": "string" }
           },
           "additionalProperties": false
         }
@@ -326,6 +356,20 @@
         "title": { "type": "string" },
         "visible": { "type": "boolean" },
         "style": { "$ref": "#/$defs/widgetStyle" },
+        "filterMappings": {
+          "type": "array", "maxItems": 20,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["filterKey", "field", "target", "op"],
+            "properties": {
+              "filterKey": { "$ref": "#/$defs/safeKey" },
+              "field": { "$ref": "#/$defs/nonEmptyString" },
+              "target": { "enum": ["field", "query"] },
+              "filterField": { "enum": ["startDate", "endDate"] },
+              "op": { "enum": ["eq", "ne", "gt", "gte", "lt", "lte", "contains"] }
+            }
+          }
+        },
         "layout": { "$ref": "#/$defs/widgetLayout" },
         "extensions": { "$ref": "#/$defs/extensionBag" }
       }

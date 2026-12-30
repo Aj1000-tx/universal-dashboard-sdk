@@ -163,6 +163,14 @@ export interface DashboardWidgetStyle {
   shadow?: (typeof WIDGET_SHADOWS)[number];
 }
 
+export interface DashboardFilterMapping {
+  filterKey: string;
+  field: string;
+  target: 'field' | 'query';
+  op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'contains';
+  filterField?: DashboardFilterValueField;
+}
+
 export interface DashboardWidgetConfigBase<TType extends string> {
   /** Must be unique within the containing dashboard. */
   id: string;
@@ -171,6 +179,7 @@ export interface DashboardWidgetConfigBase<TType extends string> {
   visible?: boolean;
   layout?: DashboardWidgetLayout;
   style?: DashboardWidgetStyle;
+  filterMappings?: DashboardFilterMapping[];
   /**
    * Optional namespaced, opaque extension data (e.g. `{ "com.example.studio": { ... } }`).
    * Ignored by the SDK renderer and data services; never used for authentication,

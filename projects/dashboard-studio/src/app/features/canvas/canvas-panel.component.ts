@@ -2,6 +2,8 @@ import { Component, ElementRef, afterRenderEffect, computed, input, output, sign
 import { DashboardRenderer, type DashboardConfig, type DashboardData, type DashboardFilterValues } from 'dashboard-sdk';
 import type { DashboardWidget, DashboardWidgetType } from 'dashboard-sdk';
 import { canvasLayout, type CanvasEdit, type StudioPreviewBreakpoint } from '../../state/studio-editor.store';
+import { withOptions } from '../filters/dynamic-options';
+import type { OptionState } from '../filters/options';
 import type { LiveState } from '../questions/live-questions';
 import { questionId } from '../questions/visualization';
 import { available, bounds, cellAt, fits, nearest, snap, tracks, type Action, type Grid, type Placement } from './canvas-grid';
@@ -43,6 +45,9 @@ const PREVIEW_BREAKPOINT_OPTIONS: readonly PreviewBreakpointOption[] = [
   styleUrl: './canvas-panel.component.css',
 })
 export class CanvasPanelComponent {
+  readonly optionStates = input<Record<string, OptionState>>({});
+  readonly reloadOptions = output<void>();
+  readonly optionMessages = computed(() => Object.entries(this.optionStates()));
   readonly liveStates = input<Record<string, LiveState>>({});
   readonly refreshQuestion = output<string>();
   readonly questionId = questionId;
@@ -74,7 +79,9 @@ export class CanvasPanelComponent {
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   readonly target = computed(() => this.renderer().activeBreakpoint() ?? 'base');
   readonly previewConfig = computed(() => {
-    const source = this.config();
+    const base = this.config();
+    const source = base.filters?.some(f => f.type === 'dropdown' && f.optionSource)
+      ? { ...base, filters: withOptions(base.filters, this.optionStates()) } : base;
     return this.editing() ? { ...source, layout: canvasLayout(source, this.target()) } : source;
   });
   readonly surface = signal<Surface | null>(null);

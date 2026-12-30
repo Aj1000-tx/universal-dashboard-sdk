@@ -149,3 +149,31 @@ The renderer identifies each visible widget wrapper with `data-widget-id`.
   }]
 }
 ```
+
+## Studio live filters (v1)
+
+Create a filter in **Filters**, choose its source and connect each live widget to a field.
+For the synthetic sales demo, use a dropdown named District with key `district`.
+Select `public.district_sales.district`, then choose the district column on both
+the grouped chart and the total card. Choose the district response field on
+the REST table. Enable bar selection on the grouped chart and save.
+Clear removes selections. Reset applies defaults. Saving the definition and
+its mappings creates one undo step. Preview selections are transient.
+
+- Dropdowns store manual `options` or an `optionSource` with kind, platform ID and field.
+  Database sources also use `schema_name` and `table`. REST sources can specify a response `path`.
+  Studio loads at most 200 sorted, distinct nonblank values. Saved questions and GET
+  responses supply only their bounded result. Export omits fetched options and credentials.
+- Dropdown, text and number controls use string `defaultValue`. Date ranges use
+  `defaultStart` and `defaultEnd`. A missing required mapped value blocks its widget.
+- Each widget can store up to 20 `filterMappings`. A mapping names a `filterKey`,
+  `target` (field or query), `field` and `op`. Use `filterField` for each date bound
+  (`startDate` with gte and `endDate` with lte by default).
+- The Studio host resolves question IDs against the same backend session. It sends
+  active field constraints with each run. The backend combines them with saved
+  conditions using AND before aggregation, leaving the saved definition unchanged.
+  REST field conditions apply to the bounded response. Query parameters use equality
+  and require explicit backend approval. Only district on the demo GET endpoint
+  is enabled. POST always requires separate confirmation and cannot supply options.
+- The embedded renderer emits filter changes. Hosts outside Studio must supply
+  resolved options and refreshed data. Dashboard filters are not access controls.

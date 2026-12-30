@@ -2,24 +2,24 @@
   <div class="dashboard-filters__controls">
     @for (filter of filters(); track filter.key) {
       <label class="dashboard-filters__field">
-        <span>{{ filter.label }}</span>
+        <span>{{ filter.label }}{{ filter.required ? ' *' : '' }}</span>
         @switch (filter.type) {
           @case ('dropdown') {
             <select
-              #dropdown
+              #dropdown [required]="!!filter.required"
               [value]="dropdownValue(filter.key)"
               (change)="setDropdownValue(filter.key, dropdown.value)"
             >
               <option value="">{{ filter.placeholder ?? 'Select an option' }}</option>
               @for (option of filter.options; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
+                <option [selected]="option.value === dropdownValue(filter.key)" [value]="option.value">{{ option.label }}</option>
               }
             </select>
           }
           @case ('date-range') {
             <span class="dashboard-filters__date-range">
               <input
-                #startDate
+                #startDate [required]="!!filter.required"
                 type="date"
                 [attr.aria-label]="filter.label + ' start date'"
                 [value]="dateValue(filter.key, 'startDate')"
@@ -27,7 +27,7 @@
               />
               <span aria-hidden="true">to</span>
               <input
-                #endDate
+                #endDate [required]="!!filter.required"
                 type="date"
                 [attr.aria-label]="filter.label + ' end date'"
                 [value]="dateValue(filter.key, 'endDate')"
@@ -35,10 +35,15 @@
               />
             </span>
           }
+          @default {
+            <input #scalar [type]="filter.type" [required]="!!filter.required"
+              [value]="dropdownValue(filter.key)" (change)="setDropdownValue(filter.key, scalar.value)" />
+          }
         }
       </label>
     }
   </div>
 
   <button type="button" class="dashboard-filters__clear" (click)="clear()">Clear</button>
+  <button type="button" class="dashboard-filters__clear" (click)="reset()">Reset</button>
 </section>
