@@ -1,0 +1,104 @@
+import json
+from uuid import uuid4
+
+from fastapi import APIRouter, HTTPException
+
+from app.core.config import Settings
+from app.providers.source import SourceError
+from app.queries.engine import api_query, database_query
+from app.queries.model import Filter, Options, Query, Refresh, Run, Save, Sort
+from app.storage.sources import Sources
+
+
+def question_routes(settings: Settings, sources: Sources):
+    router = APIRouter(prefix="/api/questions", tags=["Questions"])
+
+    def definition(key: str) -> Query:
+        with sources.transaction() as db:
+            row = db.execute("SELECT definition FROM question_definitions WHERE question_id=?", (key,)).fetchone()
+        if row is None:
+            raise HTTPException(404, "Saved question unavailable on this platform.")
+        return Query.model_validate_json(row[0])
+
+    def public_parameters(source):
+        # Endpoint-specific public parameters, never headers or saved private inputs.
+        allowed = {("GET", "http://127.0.0.1:8011/districts"): {"district": "text"}}
+        reserved = {key.lower() for key in source.params}
+        return {key: dtype for key, dtype in allowed.get((source.method, source.url), {}).items()
+                if key.lower() not in reserved}
+
+    def execute(query: Query, confirm_post: bool, *, parameters=None, describe=False, expected=None):
+        with sources.lock:
+            source = sources.sessions.get(query.source_id)
+        if source is None:
+            raise HTTPException(409, "Connection unavailable. Re-enter private values in Data Sources.")
+        source.authorize(settings)
+        if expected and (source.kind == "rest") != (expected == "rest"):
+            raise SourceError("Choose a compatible source.")
+        permitted = public_parameters(source) if source.kind == "rest" else {}
+        if parameters and any(key not in permitted or not value.isprintable() for key, value in parameters.items()):
+            raise SourceError("Unsupported or reserved query parameter.")
+        if source.kind == "rest" and source.method == "POST" and not confirm_post:
+            raise HTTPException(409, "POST requires explicit confirmation before each run.")
+        try:
+            result = (api_query(source, query, describe=describe, parameters=parameters)
+                      if source.kind == "rest" else database_query(source, query, describe=describe))
+            if describe:
+                return {"fields": result, "parameters": permitted, "rest": source.kind == "rest"}
+        except SourceError:
+            raise
+        except Exception:
+            raise SourceError("Query failed. Check fields, permissions, connection and timeout.") from None
+        return {"status": "ok", **result}
+
+    @router.post("/run")
+    def run(request: Run):
+        return execute(request.query, request.confirm_post)
+
+    @router.post("", status_code=201)
+    def save(request: Save):
+        key = uuid4().hex
+        with sources.lock, sources.transaction() as db:
+            sources.one(request.query.source_id)
+            db.execute("INSERT INTO saved_questions (id,name,source_id) VALUES (?,?,?)",
+                       (key, request.name, request.query.source_id))
+            db.execute("INSERT INTO question_definitions (question_id,definition) VALUES (?,?)",
+                       (key, request.query.model_dump_json()))
+        return {"id": key, "name": request.name, "query": request.query}
+
+    @router.get("")
+    def questions():
+        with sources.transaction() as db:
+            rows = db.execute("""SELECT q.id, q.name, d.definition FROM saved_questions q
+                                 JOIN question_definitions d ON q.id=d.question_id ORDER BY q.rowid DESC""")
+            return {"questions": [{"id": key, "name": name, "query": json.loads(data)}
+                                  for key, name, data in rows]}
+
+    @router.post("/{key}/run")
+    def refresh(key: str, request: Refresh):
+        query = definition(key)
+        # Never mutate the stored model. SQLAlchemy adds one WHERE predicate per filter (AND).
+        combined = query.model_copy(update={"filters": [*query.filters, *request.filters]})
+        return execute(combined, request.confirm_post, parameters=request.parameters)
+
+    @router.get("/{key}/targets")
+    def targets(key: str):
+        return execute(definition(key), False, describe=True)
+
+    @router.post("/options")
+    def options(request: Options):
+        field = request.field
+        if request.kind == "question":
+            result = execute(definition(request.id), False)
+            if field not in [column["name"] for column in result["columns"]]:
+                raise SourceError("Choose a question result column.")
+        else:
+            query = Query(source_id=request.id, schema_name=request.schema_name, table=request.table,
+                          path=request.path, group_by=[field], sort=[Sort(column=field)],
+                          filters=[Filter(column=field, op="not_null")], limit=200)
+            result = execute(query, False, expected=request.kind)
+        values = {str(row[field]).lower() if isinstance(row[field], bool) else str(row[field])
+                  for row in result["rows"] if row.get(field) is not None and str(row[field]).strip()}
+        return {"options": sorted((v for v in values if len(v) <= 500), key=lambda v: (v.casefold(), v))[:200]}
+
+    return router

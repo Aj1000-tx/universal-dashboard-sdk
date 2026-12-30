@@ -237,6 +237,30 @@ describe('DashboardRenderer', () => {
     vi.unstubAllGlobals();
   });
 
+  it('scopes widget styles to stable IDs and drops unsafe or reset overrides', () => {
+    const widget = config.widgets[0];
+    const render = (style: typeof widget.style) => {
+      fixture.componentRef.setInput('config', {
+        ...config, layout: { rowHeight: 70, rowSpacing: 0, padding: 12 },
+        widgets: [{ ...widget, style }, config.widgets[1]],
+      });
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('article');
+    };
+    const [first, second] = render({ textColor: '#abc', padding: 0, shadow: 'none' });
+    expect(first.dataset['widgetId']).toBe(widget.id);
+    expect(first.style.getPropertyValue('--uds-dashboard-text')).toBe('#abc');
+    expect(first.style.getPropertyValue('--uds-widget-padding')).toBe('0px');
+    expect(first.style.getPropertyValue('--uds-widget-shadow')).toBe('none');
+    expect(second.style.getPropertyValue('--uds-dashboard-text')).toBe('');
+    expect(first.parentElement?.style.gridAutoRows).toBe('minmax(70px, auto)');
+    expect(first.parentElement?.style.getPropertyValue('--uds-row-spacing')).toBe('0px');
+    render({ textColor: 'url(bad)', padding: -10 });
+    expect(first.style.getPropertyValue('--uds-dashboard-text')).toBe('');
+    expect(first.style.getPropertyValue('--uds-widget-padding')).toBe('');
+    expect(first.style.getPropertyValue('--uds-widget-shadow')).toBe('');
+  });
+
   it('renders the dashboard heading and resolves card and table bindings', () => {
     fixture.detectChanges();
 

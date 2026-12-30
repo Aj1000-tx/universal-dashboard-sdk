@@ -3,9 +3,21 @@
     <div class="studio-brand">
       <p class="studio-eyebrow">Universal Dashboard SDK</p>
       <h1 class="studio-title">Dashboard Studio</h1>
-      <p class="studio-subtitle">{{ store.config().title }} · schema v{{ store.config().schemaVersion ?? 1 }}{{ store.dirty() ? ' · unsaved draft' : '' }}</p>
+      <p class="studio-subtitle">{{ store.activeDashboardName() || store.config().title }} · schema v{{ store.config().schemaVersion ?? 1 }}{{ store.dirty() ? ' · unsaved draft' : '' }}</p>
     </div>
 
+    <studio-backend-status />
+    <studio-library (opened)="filtersOpen.set(false); sourcesOpen.set(false); questionsOpen.set(false); setActivePanel('canvas')" />
+    <button class="studio-btn studio-btn-secondary" id="source-toggle" (click)="filtersOpen.set(false); questionsOpen.set(false); sourcesOpen.set(!sourcesOpen())">
+      {{ sourcesOpen() ? 'Back to Dashboard Studio' : 'Data Sources' }}
+    </button>
+    <button class="studio-btn studio-btn-secondary" id="questions-toggle" (click)="filtersOpen.set(false); sourcesOpen.set(false); questionsOpen.set(!questionsOpen())">
+      {{ questionsOpen() ? 'Back to Dashboard Studio' : 'Questions' }}
+    </button>
+    <button class="studio-btn studio-btn-secondary" id="filters-toggle" (click)="sourcesOpen.set(false); questionsOpen.set(false); filtersOpen.set(!filtersOpen())">
+      {{ filtersOpen() ? 'Back to Dashboard Studio' : 'Filters' }}
+    </button>
+    @if (!sourcesOpen() && !questionsOpen() && !filtersOpen()) {
     <div class="studio-toolbar-actions">
       <button type="button" class="studio-btn studio-btn-secondary" (click)="onNewDashboard()">New</button>
       <button type="button" class="studio-btn" (click)="store.undo()" [disabled]="!store.canUndo()">Undo</button>
@@ -21,7 +33,17 @@
         {{ validation().valid ? 'Valid config' : hasErrors() ? 'Validation errors' : 'Warnings only' }}
       </span>
     </div>
+    }
   </header>
+  @if (filtersOpen()) {
+    @defer {
+      <studio-filters (done)="filtersOpen.set(false); setActivePanel('canvas')" />
+    }
+  } @else if (sourcesOpen()) {
+    <studio-sources />
+  } @else if (questionsOpen()) {
+    <studio-questions (add)="live.attach($event); questionsOpen.set(false); setActivePanel('canvas')" />
+  } @else {
 
   @if (importState().status !== 'idle') {
     <div class="notice-bar" [class.notice-error]="importState().status === 'error'" [class.notice-success]="importState().status === 'success'" role="status">
@@ -45,19 +67,24 @@
         <h2 id="palette-heading">Widget palette</h2>
         <p>Add widgets to the dashboard.</p>
       </div>
-      <studio-palette-panel (add)="onAddWidget($event)" />
+      <studio-palette-panel (dragging)="canvas.paletteDrag($event)" (add)="onAddWidget($event)" />
     </section>
 
     <section class="studio-panel studio-canvas" [class.mobile-active]="activePanel() === 'canvas'" aria-labelledby="canvas-heading">
       <div class="panel-header">
         <h2 id="canvas-heading">Canvas / preview</h2>
-        <p>Selected: {{ selectedTitle() }} · static mock data</p>
+        <p>Selected: {{ selectedTitle() }} · live preview</p>
       </div>
-      <studio-canvas-panel
+      <studio-canvas-panel #canvas
+        (canvasEdit)="store.applyCanvasEdit($event)"
         [widgets]="store.widgets()"
         [selectedWidgetId]="store.selectedWidgetId()"
         [config]="store.config()"
-        [previewData]="previewData"
+        [previewData]="live.data()"
+        [liveStates]="live.states()"
+        [optionStates]="options.states()"
+        (reloadOptions)="options.reload()"
+        (refreshQuestion)="live.refresh($event)"
         [filterValues]="store.previewFilterValues()"
         [previewBreakpoint]="store.previewBreakpoint()"
         (select)="store.selectWidget($event)"
@@ -88,6 +115,7 @@
         (themeColorsReset)="onThemeColorsReset()"
         (layoutChange)="onLayoutChange($event)"
         (widgetLayoutChange)="onWidgetLayoutChange($event)"
+        (widgetStyleChange)="store.setWidgetStyle($event)"
         (widgetColorChange)="onWidgetColorChange($event)"
       />
 
@@ -109,4 +137,5 @@
       }
     </section>
   </main>
+  }
 </div>

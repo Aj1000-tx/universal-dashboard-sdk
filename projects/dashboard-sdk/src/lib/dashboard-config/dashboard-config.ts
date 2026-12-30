@@ -86,6 +86,9 @@ export interface DashboardBreakpointLayout {
 export interface DashboardResponsiveLayout {
   columns?: number;
   gap?: string;
+  rowHeight?: number;
+  padding?: number;
+  rowSpacing?: number;
   breakpoints?: Partial<Record<DashboardBreakpoint, DashboardBreakpointLayout>>;
 }
 
@@ -123,6 +126,51 @@ export interface DashboardSelectionMapping {
   labelField?: string;
 }
 
+export const WIDGET_SIZE_LIMITS = {
+  borderWidth: [0, 24],
+  borderRadius: [0, 128],
+  padding: [0, 128],
+  fontSize: [8, 96],
+  titleFontSize: [8, 96],
+} as const;
+export const DASHBOARD_SIZE_LIMITS = {
+  rowHeight: [1, 1200],
+  padding: [0, 256],
+  rowSpacing: [0, 256],
+} as const;
+export const WIDGET_SHADOWS = ['none', 'small', 'medium', 'large'] as const;
+export const WIDGET_COLOR_KEYS = ['backgroundColor', 'textColor', 'borderColor'] as const;
+const WIDGET_COLOR = /^(?:#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|transparent|black|white|red|green|blue|gray|orange|purple|navy|teal)$/;
+
+export function isWidgetColor(value: unknown): value is string {
+  return typeof value === 'string' && WIDGET_COLOR.test(value);
+}
+
+export function isPixelSize(value: unknown, [min, max]: readonly [number, number]): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+/** Sizes are integer CSS pixels. Omit properties to inherit the SDK defaults. */
+export interface DashboardWidgetStyle {
+  backgroundColor?: string;
+  textColor?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  borderRadius?: number;
+  padding?: number;
+  fontSize?: number;
+  titleFontSize?: number;
+  shadow?: (typeof WIDGET_SHADOWS)[number];
+}
+
+export interface DashboardFilterMapping {
+  filterKey: string;
+  field: string;
+  target: 'field' | 'query';
+  op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'contains';
+  filterField?: DashboardFilterValueField;
+}
+
 export interface DashboardWidgetConfigBase<TType extends string> {
   /** Must be unique within the containing dashboard. */
   id: string;
@@ -130,6 +178,8 @@ export interface DashboardWidgetConfigBase<TType extends string> {
   title?: string;
   visible?: boolean;
   layout?: DashboardWidgetLayout;
+  style?: DashboardWidgetStyle;
+  filterMappings?: DashboardFilterMapping[];
   /**
    * Optional namespaced, opaque extension data (e.g. `{ "com.example.studio": { ... } }`).
    * Ignored by the SDK renderer and data services; never used for authentication,

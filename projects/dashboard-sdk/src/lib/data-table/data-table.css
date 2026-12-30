@@ -6,12 +6,12 @@
 .data-table {
   box-sizing: border-box;
   width: 100%;
-  padding: 1.25rem 1.5rem;
-  border: 1px solid var(--uds-dashboard-border, #e2e8f0);
-  border-radius: 0.75rem;
-  background: var(--uds-dashboard-surface, #fff);
+  padding: var(--uds-widget-padding, 1.25rem 1.5rem);
+  border: var(--uds-widget-borderWidth, 1px) solid var(--uds-dashboard-border, #e2e8f0);
+  border-radius: var(--uds-widget-borderRadius, 0.75rem);
+  background-color: var(--uds-dashboard-surface, #fff);
   color: var(--uds-dashboard-text, #0f172a);
-  box-shadow: 0 2px 8px rgb(15 23 42 / 6%);
+  box-shadow: var(--uds-widget-shadow, 0 2px 8px rgb(15 23 42 / 6%));
 }
 
 .data-table__search {
@@ -20,7 +20,7 @@
   width: min(100%, 22rem);
   margin-bottom: 1rem;
   color: var(--uds-dashboard-muted-text, #475569);
-  font-size: 0.875rem;
+  font-size: var(--uds-widget-fontSize, 0.875rem);
   font-weight: 600;
 }
 
@@ -62,13 +62,13 @@
 .data-table th {
   background: color-mix(in srgb, var(--uds-dashboard-text, #0f172a) 5%, var(--uds-dashboard-surface, #fff));
   color: var(--uds-dashboard-muted-text, #334155);
-  font-size: 0.8125rem;
+  font-size: var(--uds-widget-fontSize, 0.8125rem);
   font-weight: 600;
 }
 
 .data-table td {
   color: var(--uds-dashboard-muted-text, #475569);
-  font-size: 0.875rem;
+  font-size: var(--uds-widget-fontSize, 0.875rem);
 }
 
 .data-table tbody tr:last-child td {
@@ -113,7 +113,7 @@
 
 .data-table__sort-direction {
   color: var(--uds-dashboard-muted-text, #64748b);
-  font-size: 0.6875rem;
+  font-size: var(--uds-widget-fontSize, 0.6875rem);
   font-weight: 400;
 }
 
@@ -124,7 +124,7 @@
   gap: 0.75rem;
   padding-top: 1rem;
   color: var(--uds-dashboard-muted-text, #475569);
-  font-size: 0.875rem;
+  font-size: var(--uds-widget-fontSize, 0.875rem);
 }
 
 .data-table__pagination button {
@@ -132,7 +132,7 @@
   padding: 0.375rem 0.75rem;
   border: 1px solid var(--uds-dashboard-border, #cbd5e1);
   border-radius: 0.375rem;
-  background: var(--uds-dashboard-surface, #fff);
+  background-color: var(--uds-dashboard-surface, #fff);
   color: var(--uds-dashboard-muted-text, #334155);
   font: inherit;
   cursor: pointer;
@@ -145,7 +145,7 @@
 
 @media (max-width: 30rem) {
   .data-table {
-    padding: 1rem;
+    padding: var(--uds-widget-padding, 1rem);
   }
 
   .data-table th,

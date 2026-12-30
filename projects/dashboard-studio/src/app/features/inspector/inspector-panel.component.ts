@@ -1,4 +1,8 @@
 import { Component, effect, input, output, signal } from '@angular/core';
+import {
+  DASHBOARD_SIZE_LIMITS, WIDGET_SIZE_LIMITS, WIDGET_SHADOWS, WIDGET_COLOR_KEYS,
+  isPixelSize, isWidgetColor, type DashboardWidgetStyle,
+} from 'dashboard-sdk';
 import type {
   DashboardResponsiveLayout,
   DashboardThemeConfig,
@@ -46,6 +50,81 @@ export class InspectorPanelComponent {
   readonly layoutChange = output<DashboardLayoutPatch>();
   readonly widgetLayoutChange = output<WidgetLayoutChange>();
   readonly widgetColorChange = output<WidgetColorPatch>();
+
+  readonly widgetStyleChange = output<DashboardWidgetStyle>();
+  readonly shadows = WIDGET_SHADOWS;
+  readonly colors = WIDGET_COLOR_KEYS;
+  readonly dashboardSizes = Object.keys(DASHBOARD_SIZE_LIMITS) as (keyof typeof DASHBOARD_SIZE_LIMITS)[];
+  readonly widgetSizes = Object.keys(WIDGET_SIZE_LIMITS) as (keyof typeof WIDGET_SIZE_LIMITS)[];
+  readonly dashboardLimits = DASHBOARD_SIZE_LIMITS;
+  readonly widgetLimits = WIDGET_SIZE_LIMITS;
+  readonly labels = {
+    backgroundColor: 'Background', textColor: 'Text', borderColor: 'Border',
+    borderWidth: 'Border width', borderRadius: 'Border radius', padding: 'Padding',
+    fontSize: 'Font size', titleFontSize: 'Title font size',
+    rowHeight: 'Minimum row height', rowSpacing: 'Row spacing',
+  };
+
+  resetDashboardSize(key: keyof typeof DASHBOARD_SIZE_LIMITS): void {
+    this.layoutChange.emit({ [key]: null });
+  }
+
+  commitSize(
+    key: keyof typeof DASHBOARD_SIZE_LIMITS | keyof typeof WIDGET_SIZE_LIMITS,
+    field: HTMLInputElement,
+    dashboard: boolean,
+  ): void {
+    const value = field.value === '' ? null : field.valueAsNumber;
+    if (dashboard && (key === 'rowHeight' || key === 'rowSpacing' || key === 'padding')) {
+      if (field.reportValidity()) this.layoutChange.emit({ [key]: value });
+      else field.value = String(this.layout()?.[key] ?? '');
+    } else if (key !== 'rowHeight' && key !== 'rowSpacing') {
+      if (field.reportValidity()) this.setStyle(key, value);
+      else field.value = String(this.selectedWidget()?.style?.[key] ?? '');
+    }
+  }
+
+  pickerValue(value = ''): string {
+    if (/^#[a-f0-9]{3,4}$/i.test(value)) {
+      return '#' + value.slice(1, 4).split('').map(c => c + c).join('');
+    }
+    if (value.startsWith('#')) return value.slice(0, 7);
+    const named: Record<string, string> = {
+      white: '#ffffff', red: '#ff0000', green: '#008000', blue: '#0000ff',
+      gray: '#808080', orange: '#ffa500', purple: '#800080', navy: '#000080', teal: '#008080',
+    };
+    return named[value] ?? '#000000';
+  }
+
+  setStyle(key: keyof DashboardWidgetStyle, value: string | number | null): void {
+    const style = { ...this.selectedWidget()?.style };
+    if (value === null || value === '') delete style[key];
+    else if (key === 'shadow') {
+      const shadow = WIDGET_SHADOWS.find(s => s === value);
+      if (!shadow) return;
+      style.shadow = shadow;
+    } else if (key === 'backgroundColor' || key === 'textColor' || key === 'borderColor') {
+      if (!isWidgetColor(value)) return;
+      style[key] = value;
+    } else {
+      if (!isPixelSize(value, WIDGET_SIZE_LIMITS[key])) return;
+      style[key] = value;
+    }
+    this.widgetStyleChange.emit(style);
+  }
+
+  commitColor(key: typeof WIDGET_COLOR_KEYS[number], field: HTMLInputElement): void {
+    const value = field.value.trim();
+    if (value && !isWidgetColor(value)) {
+      field.setCustomValidity('Use a hex color or a supported name such as navy or transparent.');
+      field.reportValidity();
+      field.setCustomValidity('');
+      field.value = this.selectedWidget()?.style?.[key] ?? '';
+      return;
+    }
+    field.value = value;
+    this.setStyle(key, value);
+  }
 
   readonly draftDashboardTitle = signal('');
   readonly draftId = signal('');

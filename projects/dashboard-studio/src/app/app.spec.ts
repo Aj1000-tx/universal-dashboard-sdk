@@ -1,7 +1,10 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DashboardRenderer, type DashboardConfig } from 'dashboard-sdk';
 import { vi } from 'vitest';
+import { visualization, type Result } from './features/questions/visualization';
 import { App } from './app';
 import { DEFAULT_PREVIEW_DATA } from './features/preview/default-preview-data';
 import { StudioEditorStore } from './state/studio-editor.store';
@@ -33,6 +36,7 @@ describe('Studio App (Checkpoint 3)', () => {
 
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(App);
@@ -45,6 +49,158 @@ describe('Studio App (Checkpoint 3)', () => {
   function render(): void {
     fixture.detectChanges();
   }
+
+  it('refreshes independent questions without replacing other data or embedding result rows', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const api = 'http://127.0.0.1:8000/api/questions/';
+    const ids = ['a'.repeat(32), 'b'.repeat(32)];
+    const payload = (n: number): Result => ({
+      scope: 'database', columns: [{ name: 'value', type: 'number' }], rows: [{ value: n }],
+    });
+    store.addWidget('statistic-card');
+    for (const id of ids) store.addQuestionWidget(visualization(payload(1), id, 'statistic-card', id, 0, 0)!);
+    render();
+    const url = (i: number) => api + ids[i] + '/run';
+    http.expectOne(url(1)).flush(payload(89012));
+    http.expectOne(url(0)).flush(payload(34567));
+    render();
+    expect(app.live.data()).toMatchObject({
+      summary: DEFAULT_PREVIEW_DATA['summary'], ['q' + ids[0]]: { scalar0: 34567 }, ['q' + ids[1]]: { scalar0: 89012 },
+    });
+    const exported = app.exportJson();
+    expect(exported).not.toContain('34567');
+    app.live.refresh(ids[0]);
+    expect(app.live.states()[ids[0]].loading).toBe(true);
+    http.expectOne(url(0)).flush({}, { status: 500, statusText: 'offline' });
+    expect(app.live.states()[ids[0]].message).toContain('previous');
+    expect(app.live.data()['q' + ids[1]]).toMatchObject({ scalar0: 89012 });
+    app.importJsonText(exported);
+    render();
+    http.expectOne(url(0)).flush(payload(10));
+    http.expectOne(url(1)).flush(payload(20));
+    expect(app.live.data()['q' + ids[0]]).toMatchObject({ scalar0: 10 });
+  });
+
+  it('reuses explicitly run POST data and requires confirmation for each refresh', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const id = 'c'.repeat(32);
+    const url = 'http://127.0.0.1:8000/api/questions/' + id + '/run';
+    const result: Result = { scope: 'bounded-api', columns: [{ name: 'sales', type: 'number' }], rows: [{ sales: 1 }] };
+    const widget = visualization(result, id, 'statistic-card', 'Revenue', 0, 0)!;
+    app.live.attach({ widget, result, post: true });
+    render();
+    http.expectNone(url);
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    app.live.refresh(id);
+    http.expectNone(url);
+    app.live.refresh(id);
+    const call = http.expectOne(url);
+    expect(call.request.body.confirm_post).toBe(true);
+    call.flush(result);
+    confirmation.mockRestore();
+  });
+
+  it('preserves the draft across Data Sources and never exports form secrets', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const root = fixture.nativeElement as HTMLElement;
+    const click = (selector: string) => {
+      root.querySelector<HTMLButtonElement>(selector)!.click();
+      render();
+    };
+    store.addWidget('statistic-card');
+    const initial = app.exportJson();
+    click('#source-toggle');
+    http.expectOne('http://127.0.0.1:8000/api/sources').flush({ sources: [] });
+    render();
+    click('#add-source');
+    const password = root.querySelector<HTMLInputElement>('#password')!;
+    expect(password.type).toBe('password');
+    password.value = 'test-only-placeholder';
+    password.dispatchEvent(new Event('input'));
+    click('#source-toggle');
+    expect(app.exportJson()).toBe(initial);
+    expect(root.querySelector('uds-dashboard-renderer')).toBeTruthy();
+  });
+
+  it('requires an explicit POST confirmation on each saved API preview', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('http://127.0.0.1:8000/api/health').flush({ status: 'ok' });
+    app.sourcesOpen.set(true);
+    render();
+    const api = 'http://127.0.0.1:8000/api/sources';
+    http.expectOne(api).flush({ sources: [{ id: 'abc', name: 'Query', kind: 'rest',
+      url: 'http://127.0.0.1:8011/query', method: 'POST', session: true }] });
+    render();
+    root.querySelector<HTMLButtonElement>('.entry')!.click();
+    render();
+    http.verify();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const preview = root.querySelector<HTMLButtonElement>('#preview')!;
+    preview.click();
+    http.verify();
+    preview.click();
+    const request = http.expectOne(api + '/abc/preview');
+    expect(request.request.body.confirm_post).toBe(true);
+    request.flush({ json: { records: [{ district: 'North' }] } });
+    render();
+    expect(root.querySelector('pre')?.textContent).toContain('North');
+    confirm.mockRestore();
+  });
+
+  it('keeps the offline draft while retrying a failed backend check', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const status = fixture.nativeElement.querySelector('studio-backend-status') as HTMLElement;
+    expect(status.textContent).toContain('Checking');
+    const url = 'http://127.0.0.1:8000/api/health';
+    http.expectOne(url).flush('internal details', { status: 503, statusText: 'Unavailable' });
+    render();
+    expect(status.textContent).toContain('offline');
+    expect(status.textContent).not.toContain('internal details');
+    const card = store.addWidget('statistic-card');
+    status.querySelector('button')!.click();
+    render();
+    expect(status.textContent).toContain('Checking');
+    http.expectOne(url).flush({ status: 'ok' });
+    render();
+    expect(status.textContent).toContain('Backend connected');
+    expect(store.widgets()).toEqual([card]);
+    http.verify();
+  });
+
+  it('edits, resets and round-trips widget and grid overrides through the inspector', () => {
+    const widget = store.addWidget('statistic-card')!;
+    render();
+    const root = fixture.nativeElement as HTMLElement;
+    const change = (id: string, value: string) => {
+      const field = root.querySelector<HTMLInputElement>('#' + id)!;
+      field.value = value;
+      field.dispatchEvent(new Event('change'));
+      render();
+    };
+    change('dashboard-rowHeight', '80');
+    change('dashboard-padding', '14');
+    change('dashboard-rowSpacing', '0');
+    change('widget-backgroundColor', '#abcdef');
+    change('widget-borderWidth', '3');
+    change('widget-shadow', 'medium');
+    const card = root.querySelector<HTMLElement>('[data-widget-id="' + widget.id + '"]')!;
+    expect(card.style.getPropertyValue('--uds-dashboard-surface')).toBe('#abcdef');
+    expect(card.style.getPropertyValue('--uds-widget-borderWidth')).toBe('3px');
+    const exported = app.exportJson();
+    root.querySelector<HTMLButtonElement>('#widget-borderWidth + button')!.click();
+    render();
+    expect(store.selectedWidget()?.style?.borderWidth).toBeUndefined();
+    store.undo();
+    expect(store.selectedWidget()?.style?.borderWidth).toBe(3);
+    store.redo();
+    expect(store.selectedWidget()?.style?.borderWidth).toBeUndefined();
+    app.importJsonText(exported, 'visual.json');
+    render();
+    expect(app.importState().status).toBe('success');
+    expect(store.config().layout).toMatchObject({ rowHeight: 80, padding: 14, rowSpacing: 0 });
+    expect(store.widgets()[0].style).toEqual({ backgroundColor: '#abcdef', borderWidth: 3, shadow: 'medium' });
+  });
 
   it('wires DashboardRenderer with the current config and static mock data', () => {
     expect(store.widgets().length).toBe(0);

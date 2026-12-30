@@ -79,7 +79,7 @@ Additional invariants:
 ## 4. Structural rules covered by the JSON Schema
 
 - Root requires `title` (non-empty, trimmed) and `widgets` (array); optional `description`, `theme`, `layout`, `filters`, `dataSources`, `dataMappings`, `extensions`, `schemaVersion`.
-- All 13 widget types are represented as a `oneOf` discriminated by `type`; each branch combines `$defs/widgetBase` (inherited `id`, `type`, `title?`, `visible?`, `layout?`, `extensions?`) with its type-specific properties and uses `unevaluatedProperties: false` to reject unknown keys.
+- All 13 widget types are represented as a `oneOf` discriminated by `type`; each branch combines `$defs/widgetBase` (inherited `id`, `type`, `title?`, `visible?`, `layout?`, `style?`, `extensions?`) with its type-specific properties and uses `unevaluatedProperties: false` to reject unknown keys.
 - Safe dotted data paths (`$defs/dataPath`) require non-empty segments and reject `__proto__`, `prototype`, and `constructor` segments, matching the SDK's runtime path rules.
 - Safe IDs/keys (`$defs/safeKey`, `$defs/sourceId`, `$defs/extensionBag.propertyNames`) reject unsafe prototype keys, empty/whitespace-only values, and (for source IDs) dots.
 - `GET` requests cannot carry `request.body`; `body` filter bindings require dotted `paramName` paths.
@@ -112,3 +112,68 @@ Rule-to-capability mapping (v1): JSON Schema covers structural shape/type/enum/r
 2. Use `dashboard-config.fixtures.json` for parity tests against the same validator. The fixture file contains `valid`, `invalid` (with `expectedCodes` for Ajv keywords and `expectedRuntimeCodes` for SDK runtime error codes), `runtimeOnly` (schema accepts, runtime rejects; e.g. extension depth/size and cross-field rules the schema cannot express), and `warningOnly` (schema accepts, runtime `valid === true` with `CREDENTIAL_FIELD_FORBIDDEN` warnings).
 3. Implement the cross-field rules, extension limits, safe-migration invariant, and authoritative auth/secret checks from this document in the Backend's own language. Do not expect JSON Schema alone to enforce runtime-only rules.
 4. Distribute the three files as standalone static artifacts (`dist/dashboard-sdk/schema/` or a neutral `contracts/dashboard-config/v1/` path); no npm install of `dashboard-sdk` or Angular peers is required.
+
+## Visual overrides (v1, Stage 3B-2)
+
+All fields are optional. Legacy migration stamps a missing schemaVersion and
+preserves these fields without materializing defaults. Unknown keys inside
+`style` are invalid. Reset removes overrides. Sizes are whole CSS pixels.
+
+| Object | Fields | Inclusive limits or values |
+| --- | --- | --- |
+| layout | rowHeight | 1 to 1200, minimum grid track height, grows to fit content |
+| layout | padding, rowSpacing | 0 to 256, outer inset and vertical grid gap respectively |
+| widgets[].style | padding, borderRadius | 0 to 128 |
+| widgets[].style | borderWidth | 0 to 24 |
+| widgets[].style | fontSize, titleFontSize | 8 to 96 |
+| widgets[].style | shadow | none, small, medium, large |
+| widgets[].style | backgroundColor, textColor, borderColor | 3, 4, 6 or 8 hex digits prefixed with #, or a lowercase name below |
+
+Allowed names are transparent, black, white, red, green, blue, gray, orange,
+purple, navy and teal. No functions, URLs, CSS declarations or variable references
+are accepted in widget style fields. The picker edits RGB. Use text for alpha.
+Row spacing takes precedence over the row component of layout.gap.
+Text overrides apply to HTML content including titles, with independent sizes.
+Chart canvas labels and map internals retain library-specific rendering.
+The renderer identifies each visible widget wrapper with `data-widget-id`.
+
+```json
+{
+  "schemaVersion": 1,
+  "title": "Sales",
+  "layout": { "rowHeight": 80, "padding": 12, "rowSpacing": 8 },
+  "widgets": [{
+    "id": "total", "type": "statistic-card", "title": "Total",
+    "binding": { "value": "sales.total" },
+    "style": { "backgroundColor": "#102030", "textColor": "white", "shadow": "small" }
+  }]
+}
+```
+
+## Studio live filters (v1)
+
+Create a filter in **Filters**, choose its source and connect each live widget to a field.
+For the synthetic sales demo, use a dropdown named District with key `district`.
+Select `public.district_sales.district`, then choose the district column on both
+the grouped chart and the total card. Choose the district response field on
+the REST table. Enable bar selection on the grouped chart and save.
+Clear removes selections. Reset applies defaults. Saving the definition and
+its mappings creates one undo step. Preview selections are transient.
+
+- Dropdowns store manual `options` or an `optionSource` with kind, platform ID and field.
+  Database sources also use `schema_name` and `table`. REST sources can specify a response `path`.
+  Studio loads at most 200 sorted, distinct nonblank values. Saved questions and GET
+  responses supply only their bounded result. Export omits fetched options and credentials.
+- Dropdown, text and number controls use string `defaultValue`. Date ranges use
+  `defaultStart` and `defaultEnd`. A missing required mapped value blocks its widget.
+- Each widget can store up to 20 `filterMappings`. A mapping names a `filterKey`,
+  `target` (field or query), `field` and `op`. Use `filterField` for each date bound
+  (`startDate` with gte and `endDate` with lte by default).
+- The Studio host resolves question IDs against the same backend session. It sends
+  active field constraints with each run. The backend combines them with saved
+  conditions using AND before aggregation, leaving the saved definition unchanged.
+  REST field conditions apply to the bounded response. Query parameters use equality
+  and require explicit backend approval. Only district on the demo GET endpoint
+  is enabled. POST always requires separate confirmation and cannot supply options.
+- The embedded renderer emits filter changes. Hosts outside Studio must supply
+  resolved options and refreshed data. Dashboard filters are not access controls.
