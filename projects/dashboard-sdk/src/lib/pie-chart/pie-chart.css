@@ -128,3 +128,11 @@
     width: min(100%, 16rem);
   }
 }
+
+figure > .pie-chart__content { display:flex; flex-direction:column; min-width:0; height:320px; gap:4px }
+figure .chart-frame { flex:1 1 0; min-height:90px; aspect-ratio:auto }
+figure .pie-chart__legend { display:flex; flex-wrap:wrap; justify-content:center; gap:5px 10px; width:100%; max-height:32%; overflow:auto; flex:none }
+figure .pie-chart__legend-item { min-width:0; max-width:100% }
+figure .pie-chart__legend-button { padding:3px; font-size:11px; gap:5px; max-width:100% }
+figure .pie-chart__label { overflow-wrap:anywhere; white-space:normal }
+.native-legend + ul:not(:focus-within) { position:absolute; width:1px; height:1px; clip-path:inset(50%) }

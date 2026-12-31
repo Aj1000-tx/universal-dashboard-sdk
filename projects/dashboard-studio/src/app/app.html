@@ -13,6 +13,9 @@
     }</div>
   </dialog>
   <header class="studio-toolbar">
+    <svg class="civic" viewBox="0 0 32 32" aria-label="Government analytics" role="img">
+      <path d="M5 12 16 5l11 7H5Zm2 12h18M5 27h22M9 15v6m5-6v6m4-6v6m5-6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
     <div class="studio-brand">
       <p class="studio-eyebrow">Universal Dashboard SDK / Studio</p>
       <h1 class="studio-title">{{ store.activeDashboardName() || store.config().title }}</h1>
@@ -35,20 +38,23 @@
     <button class="studio-btn studio-btn-secondary" id="filters-toggle" (click)="sourcesOpen.set(false); questionsOpen.set(false); filtersOpen.set(!filtersOpen())">
       {{ filtersOpen() ? 'Back to Dashboard Studio' : 'Filters' }}
     </button>
+  </header>
     @if (!sourcesOpen() && !questionsOpen() && !filtersOpen()) {
     <div class="studio-toolbar-actions">
-      <button class="studio-btn panel-switch" [attr.aria-pressed]="paletteOpen()" (click)="paletteOpen.set(!paletteOpen())">+ Widgets</button>
-      <button type="button" class="studio-btn studio-btn-secondary" (click)="onNewDashboard()">New</button>
-      <button class="studio-btn template-btn" (click)="gallery.showModal()">New from Template</button>
+      <button class="studio-btn panel-switch" id="add-widget" aria-controls="widget-menu" [attr.aria-expanded]="paletteOpen()" (click)="propertiesOpen.set(false);paletteOpen.set(!paletteOpen())">+ Add Widget</button>
+
+      <button class="studio-btn template-btn" (click)="gallery.showModal()">Templates</button>
       <button type="button" class="studio-btn" (click)="store.undo()" [disabled]="!store.canUndo()">Undo</button>
       <button type="button" class="studio-btn" (click)="store.redo()" [disabled]="!store.canRedo()">Redo</button>
+      <details class="more-tools" #more (keydown.escape)="more.open=false" (click)="$any($event.target).closest('button,label') && (more.open=false)"><summary class="studio-btn">More &or;</summary><div>
+      <button type="button" class="studio-btn" (click)="onNewDashboard()">New dashboard</button>
       <label class="studio-btn studio-file-btn" title="Import DashboardConfig JSON (diagnose only)">
         Import JSON
         <input type="file" accept="application/json,.json" class="sr-only" (change)="onImportFileSelected($event)" />
       </label>
       <button type="button" class="studio-btn" (click)="validateNow()">Validate</button>
       <button type="button" class="studio-btn" (click)="paletteOpen.set(false); propertiesOpen.set(false); setActivePanel('canvas')">Focus</button>
-      <button type="button" class="studio-btn" (click)="showExport()" title="Export, copy and draft download tools">Export JSON</button>
+      <button type="button" class="studio-btn" (click)="showExport()" title="Export, copy and draft download tools">Export JSON</button></div></details>
       <span class="studio-subtitle">{{ store.dirty() ? 'Unsaved changes' : store.activeDashboardId() ? 'Saved' : 'Draft' }}</span>
       <span class="studio-status" [class.studio-status-ok]="validation().valid" [class.studio-status-error]="!validation().valid">
         {{ validation().valid ? 'Valid config' : hasErrors() ? 'Validation errors' : 'Warnings only' }}
@@ -56,7 +62,6 @@
       <button class="studio-btn panel-switch" [attr.aria-pressed]="propertiesOpen()" (click)="propertiesOpen.set(!propertiesOpen())">Properties</button>
     </div>
     }
-  </header>
   @if (filtersOpen()) {
     @defer {
       <studio-filters (done)="filtersOpen.set(false); setActivePanel('canvas')" />
@@ -77,25 +82,19 @@
     <div class="notice-bar notice-warning" role="status">{{ notice }}</div>
   }
 
-  <nav class="studio-panel-tabs" aria-label="Studio panels">
-    <button type="button" class="studio-tab" [class.active]="activePanel() === 'palette'" (click)="setActivePanel('palette')">Palette</button>
-    <button type="button" class="studio-tab" [class.active]="activePanel() === 'canvas'" (click)="setActivePanel('canvas')">Canvas / Preview</button>
-    <button type="button" class="studio-tab" [class.active]="activePanel() === 'inspector'" (click)="setActivePanel('inspector')">Inspector / Export</button>
-  </nav>
-
   <main class="studio-workspace" [class.no-tools]="!paletteOpen()" [class.no-properties]="!propertiesOpen()">
-    <section class="studio-panel studio-palette" [class.mobile-active]="activePanel() === 'palette'" aria-labelledby="palette-heading">
+    <section id="widget-menu" [attr.inert]="paletteOpen()?null:''" class="studio-panel studio-palette" [class.mobile-active]="activePanel() === 'palette'" aria-labelledby="palette-heading">
       <div class="panel-header">
         <h2 id="palette-heading">Add a widget</h2>
       </div>
-      <button class="rail-template" (click)="gallery.showModal()">Browse templates</button>
-      <studio-palette-panel (dragging)="canvas.paletteDrag($event)" (add)="onAddWidget($event)" />
+
+      <studio-palette-panel (dragging)="canvas.paletteDrag($event); $event || paletteOpen.set(false)" (add)="onAddWidget($event)" />
     </section>
 
     <section class="studio-panel studio-canvas" [class.mobile-active]="activePanel() === 'canvas'" aria-labelledby="canvas-heading">
       <h2 class="sr-only" id="canvas-heading">Canvas</h2>
       <studio-canvas-panel #canvas [executive]="executive()" [sources]="live.sources()" [measures]="live.measures()" (drill)="details.open($event)"
-        (inspect)="setActivePanel('inspector')"
+        (inspect)="setActivePanel('inspector')" (editWidget)="inspectWidget($event.id,$event.tab)"
         (canvasEdit)="store.applyCanvasEdit($event)"
         [widgets]="store.widgets()"
         [selectedWidgetId]="store.selectedWidgetId()"
@@ -117,12 +116,12 @@
       />
     </section>
 
-    <section class="studio-panel studio-inspector" [class.mobile-active]="activePanel() === 'inspector'" aria-labelledby="inspector-heading">
+    <section class="studio-panel studio-inspector" [attr.inert]="propertiesOpen()?null:''" [class.mobile-active]="activePanel() === 'inspector'" aria-labelledby="inspector-heading">
       <div class="panel-header">
-        <h2 id="inspector-heading">Properties</h2>
+        <h2 id="inspector-heading">{{store.selectedWidget()?.title || 'Dashboard properties'}}</h2>
         <button class="studio-btn" aria-label="Close properties" (click)="propertiesOpen.set(false); setActivePanel('canvas')">&times;</button>
       </div>
-      <studio-inspector-panel (filters)="filtersOpen.set(true)" (questions)="questionsOpen.set(true)"
+      <studio-inspector-panel [categories]="categories()" (ranking)="store.setRanking($event)" (filters)="filtersOpen.set(true)" (questions)="questionsOpen.set(true)"
         [source]="live.sources()[store.selectedWidgetId() ?? ''] || ''"
         [dashboardTitle]="store.config().title"
         [theme]="store.config().theme"

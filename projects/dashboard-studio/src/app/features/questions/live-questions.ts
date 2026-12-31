@@ -28,7 +28,8 @@ export function runtimeFilters(widget: DashboardWidget, definitions: DashboardFi
       parameters[link.field] = value;
     } else filters.push({ column: link.field, op: link.op, value });
   }
-  return { filters, parameters };
+  return { filters, parameters, ...(widget.limit ? {limit:widget.limit}:{}),
+    ...(widget.sortDirection ? {sortDirection:widget.sortDirection}:{}) };
 }
 
 export interface LiveState { result?: Result; signature?: string; message: string; loading?: boolean; data?: DashboardData; post?: boolean }
@@ -99,7 +100,7 @@ export class LiveQuestions {
           const widget = widgets.find(w => questionId(w) === id)!;
           const body = runtimeFilters(widget, definitions, values);
           const signature = JSON.stringify(body);
-          if (!states[id] || (states[id].signature !== signature && widget.filterMappings?.length)) {
+          if (!states[id] || (states[id].signature !== signature && (widget.filterMappings?.length || widget.limit || widget.sortDirection))) {
             this.refresh(id, true);
           }
         }
@@ -108,10 +109,18 @@ export class LiveQuestions {
   }
 
   attach({ widget, result, post }: { widget: DashboardWidget; result: Result; post: boolean }): void {
-    const id = questionId(widget);
+    let id = questionId(widget);
+    if(id && this.store.widgets().some(w=>questionId(w)===id)) {
+      id=id.split('_')[0]+'_'+crypto.randomUUID().replaceAll('-','');
+      widget=structuredClone(widget);
+      for(const [key,path] of Object.entries(widget.binding)){
+        if(typeof path==='string')Reflect.set(widget.binding,key,path.replace(/^q[a-f0-9_]+\./,'q'+id+'.'));
+      }
+    }
     // Use the explicitly requested POST result. Opening a dashboard never consents to another POST.
     if (id && (post || this.states()[id])) {
       this.states.update(states => ({ ...states, [id]: {
+        signature:JSON.stringify(runtimeFilters(widget,this.store.config().filters??[],this.store.previewFilterValues())),
         result, data: questionData(result), post,
         message: result.scope === 'bounded-api' ? 'Bounded API sample' : result.rows.length + ' database rows',
       } }));

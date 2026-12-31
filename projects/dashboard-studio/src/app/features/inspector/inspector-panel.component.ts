@@ -1,3 +1,5 @@
+import { ResultControls, type Ranking } from '../questions/result-controls';
+import { questionId } from '../questions/visualization';
 import { presets } from '../preview/government';
 import { Component, effect, input, output, signal } from '@angular/core';
 import {
@@ -32,11 +34,19 @@ export interface WidgetPropertyPatch {
 @Component({
   selector: 'studio-inspector-panel',
   standalone: true,
-  imports: [AppearancePanelComponent, WidgetLayoutEditorComponent, WidgetColorEditorComponent],
+  imports: [ResultControls, AppearancePanelComponent, WidgetLayoutEditorComponent, WidgetColorEditorComponent],
   templateUrl: './inspector-panel.component.html',
   styleUrl: './inspector-panel.component.css',
 })
 export class InspectorPanelComponent {
+  readonly categories=input<string[]>([]);
+  readonly questionId=questionId;
+  readonly ranking=output<Ranking>();
+  setRanking(change:Ranking) {
+    if(change.limit && change.limit<=200 && !this.selectedWidget()?.sortDirection){
+      this.ranking.emit({...change,sortDirection:'desc'});
+    } else this.ranking.emit(change);
+  }
   readonly presets = Object.entries(presets);
   readonly tab = signal(0);
   readonly filters = output<void>();

@@ -21,6 +21,19 @@ describe('WidgetColorEditorComponent', () => {
     fixture.detectChanges();
   }
 
+  it('edits individual slices without replacing the other colors',()=>{
+    fixture.componentRef.setInput('categories',['A','B','C']);
+    renderWidget({type:'pie-chart',id:'pie',title:'Share',binding:{labels:'l',values:'v'},
+      sliceColors:['#112233','#334455','#778899']});
+    const spy=vi.fn();
+    component.colorChange.subscribe(spy);
+    const swatches=fixture.nativeElement.querySelectorAll('.swatches input');
+    expect(swatches.length).toBe(3);
+    swatches[1].value='#ef1234';
+    swatches[1].dispatchEvent(new Event('change'));
+    expect(spy).toHaveBeenCalledWith({sliceColors:['#112233','#ef1234','#778899']});
+  });
+
   it('exposes only supported color properties for a bar chart', () => {
     const colorSpy = vi.fn();
     component.colorChange.subscribe(colorSpy);

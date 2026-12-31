@@ -3,6 +3,7 @@
     @for (item of items; track item.type) {
       <button type="button" class="palette-item" [title]="item.description" draggable="true"
         (dragstart)="startDrag($event, item.type)" (dragend)="dragging.emit(null)" (click)="addWidget(item.type)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[item.type]"/></svg>
         <span class="palette-item-label">{{ item.label }}</span>
         <span class="palette-item-desc">{{ item.description }}</span>
       </button>

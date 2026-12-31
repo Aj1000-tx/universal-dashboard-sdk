@@ -49,6 +49,11 @@ def test_synthetic_database(monkeypatch):
                                dict(kind="question", id=saved["id"])]:
                     options = client.post("/api/questions/options", json={**source, "field": "district"})
                     assert options.json()["options"] == ["East", "North", "South", "West"]
+                top = client.post(url + "/run", json={"limit": 2, "sortDirection": "desc"})
+                assert [r["district"] for r in top.json()["rows"]] == ["West", "East"]
+                assert "LIMIT" in top.json()["sql"]
+                for invalid in ({"limit": 0}, {"limit": 201}, {"limit": 1.5}, {"sortDirection": "DROP"}):
+                    assert client.post(url + "/run", json=invalid).status_code == 422
                 north = {"column": "district", "op": "eq", "value": "North"}
                 runtime = client.post(url + "/run", json={"filters": [north]}).json()
                 assert runtime["rows"] == [{"district": "North", "sum_sales": 15260}]

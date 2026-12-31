@@ -1,6 +1,6 @@
 <figure class="line-chart">
   <figcaption class="line-chart__title">{{ title() }}</figcaption>
-  <div class="line-chart__canvas-wrap">
+  <div class="chart-frame line-chart__canvas-wrap">
     <canvas
       #chartCanvas
       [class.line-chart__canvas--empty]="!hasData()"

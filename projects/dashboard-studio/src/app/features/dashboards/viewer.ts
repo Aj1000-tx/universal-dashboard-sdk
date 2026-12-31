@@ -17,11 +17,17 @@ import { DynamicOptions, withOptions } from '../filters/dynamic-options';
   imports: [Details, DashboardRenderer, DatePipe],
   providers: [StudioEditorStore, LiveQuestions, DynamicOptions],
   styles: `
-    :host { display:block; background:#f1f5fa; min-height:100vh; padding:3vw; color:#102c49 }
-    main { max-width:1500px; margin:auto }
+    :host { display:block; background:#f9fbfc; min-height:100vh; padding:24px; color:#1e293b;box-sizing:border-box }
+    main { max-width:1440px; margin:auto }
     header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:24px }
     header div { flex:1; min-width:240px; overflow-wrap:anywhere }
-    small { color:#546880 }
+    h1{margin:0;font-size:24px;letter-spacing:-.025em;font-weight:600}
+    p{margin:6px 0;color:#475569}
+    small { color:#64748b;font-size:12px }
+    :host ::ng-deep .dashboard-renderer__header{display:none}
+    header{border-bottom:1px solid #e8edf3;padding-bottom:20px}
+    header a{color:#2563eb;background:#eff6ff;border:0;text-decoration:none;font-weight:600}
+    header button:hover,header a:hover{background:#dbeafe}
     button, a { color:#174b8e; background:white; padding:10px 16px; border:1px solid #bccde0; border-radius:7px; cursor:pointer; font:inherit }
     [role=status] { padding:10px; background:#fff6d5 }
   `,

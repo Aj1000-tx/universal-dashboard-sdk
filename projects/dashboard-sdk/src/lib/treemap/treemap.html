@@ -1,6 +1,6 @@
 <figure class="treemap">
   <figcaption class="treemap__title">{{ title() }}</figcaption>
-  <div class="treemap__canvas-wrap">
+  <div class="chart-frame treemap__canvas-wrap">
     <canvas
       #chartCanvas
       [class.treemap__canvas--empty]="!chartData().hasData"
