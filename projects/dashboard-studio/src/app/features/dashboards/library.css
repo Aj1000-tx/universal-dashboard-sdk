@@ -14,3 +14,6 @@ p { font-size:13px; color:#52667f }
 small { background:#d5f7ee; color:#126044; padding:4px }
 [role=alert] { color:#a62b24 }
 input[type=search] { width:100% }
+
+:host { font-size:14px }
+dialog { color:#193553 }

@@ -18,6 +18,7 @@ import {
 } from 'dashboard-sdk';
 
 export interface CanvasEdit {
+  neighbors?: readonly { id: string; placement: Required<DashboardGridPlacement> }[];
   source: DashboardConfig;
   target: WidgetLayoutTarget;
   placement: Required<DashboardGridPlacement>;
@@ -29,8 +30,8 @@ export function canvasLayout(config: DashboardConfig, target: WidgetLayoutTarget
   const columns = target === 'base' ? undefined : layout?.breakpoints?.[target]?.columns;
   return {
     ...layout,
-    ...(!columns && !layout?.columns ? { columns: 2 } : {}),
-    rowHeight: layout?.rowHeight ?? 120,
+    ...(!columns && !layout?.columns ? { columns: 12 } : {}),
+    rowHeight: layout?.rowHeight ?? 68,
   };
 }
 
@@ -524,7 +525,7 @@ export class StudioEditorStore {
     return true;
   }
 
-  applyCanvasEdit({ source, target, placement, item }: CanvasEdit): boolean {
+  applyCanvasEdit({ source, target, placement, item, neighbors = [] }: CanvasEdit): boolean {
     if (source !== this.config()) return false;
     const layout = canvasLayout(source, target);
     const breakpoint = target === 'base' ? undefined : layout.breakpoints?.[target];
@@ -545,10 +546,17 @@ export class StudioEditorStore {
       if (index < 0) return false;
     }
     const widget = widgets[index];
-    const next = { ...widget.layout };
-    if (target === 'base') Object.assign(next, placement);
-    else next.responsive = { ...next.responsive, [target]: { ...placement } };
-    widgets[index] = { ...widget, layout: next };
+    const changes = new Map(neighbors.map(n => [n.id, n.placement]));
+    changes.set(widget.id, placement);
+    for (const [id, area] of changes) {
+      const i = widgets.findIndex(w => w.id === id);
+      if (i < 0 || !Object.values(area).every(n => Number.isSafeInteger(n) && n > 0) ||
+          area.column + area.columnSpan - 1 > columns) return false;
+      const next = { ...widgets[i].layout };
+      if (target === 'base') Object.assign(next, area);
+      else next.responsive = { ...next.responsive, [target]: { ...area } };
+      widgets[i] = { ...widgets[i], layout: next };
+    }
     return this.commitIfChanged(() => ({ ...source, layout, widgets }), widget.id);
   }
 

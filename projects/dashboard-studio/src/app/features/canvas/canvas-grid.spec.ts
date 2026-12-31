@@ -1,4 +1,4 @@
-import { available, bounds, cellAt, snap, tracks, type Grid } from './canvas-grid';
+import { arrange, available, bounds, cellAt, snap, tracks, type Grid } from './canvas-grid';
 
 describe('Canvas grid', () => {
   const first = { column: 1, row: 1, columnSpan: 1, rowSpan: 1 };
@@ -22,6 +22,20 @@ describe('Canvas grid', () => {
     expect(snap(grid, first, 'width', 112, 100)).toEqual({ ...first, columnSpan: 2 });
     expect(snap(grid, first, 'height', 112, 100)).toEqual({ ...first, rowSpan: 2 });
     expect(snap(grid, first, 'both', 112, 100)).toEqual({ ...first, columnSpan: 2, rowSpan: 2 });
+  });
+
+  it('swaps same-size neighbors and leaves the original grid untouched', () => {
+    const other = { ...first, column: 2 };
+    const occupied = [{ id: 'a', placement: first }, { id: 'b', placement: other }];
+    expect(arrange({ ...grid, occupied }, 'a', other, true)).toEqual([{ id: 'b', placement: first }]);
+    expect(occupied[1].placement.column).toBe(2);
+  });
+
+  it('pushes intersecting rows down without disturbing a free column', () => {
+    const occupied = [1, 2, 3].map(row => ({ id: String(row), placement: { ...first, row } }));
+    occupied.push({ id: 'side', placement: { ...first, column: 2 } });
+    const result = arrange({ ...grid, occupied }, '1', { ...first, rowSpan: 2 }, false);
+    expect(result.map(t => [t.id, t.placement.row])).toEqual([['side', 1], ['2', 3], ['3', 4]]);
   });
 
   it('rejects overlap, partial intersections, invalid spans and out-of-grid drops', () => {

@@ -6,8 +6,8 @@
       <p class="empty-text">Click a palette item or drop it here to start at column 1, row 1.</p>
     </div>
   } @else {
-    <p class="panel-help">Select a widget to edit its properties. Reorder, duplicate, or remove using the actions.</p>
-    <div class="widget-list" aria-label="Dashboard widgets">
+    <div [hidden]="!layers()">
+      <div class="widget-list" aria-label="Dashboard widgets">
       @for (widget of widgets(); track trackById($index, widget); let i = $index) {
         <article class="widget-card" [class.selected]="isSelected(widget.id)" (click)="select.emit(widget.id)">
           <div class="widget-card-main">
@@ -36,14 +36,21 @@
         </article>
       }
     </div>
+    </div>
   }
 
   <section class="preview-section" aria-labelledby="preview-heading">
     <div class="preview-header">
       <div class="preview-title-block">
-        <h3 id="preview-heading">Live preview</h3>
-        <p class="preview-note">{{ widgets().some(questionId) ? 'Live question results and local previews.' : 'Using static mock data.' }} Data shown here is not exported.</p>
+        <h3 id="preview-heading">{{ editing() ? 'Arrange widgets' : 'Dashboard' }}</h3>
+        @if (widgets().length && !widgets().some(questionId)) {
+          <span class="preview-note">Using static mock data</span>
+        }
       </div>
+      <button class="action-btn" [attr.aria-expanded]="layers()" (click)="layers.set(!layers())">Layers ({{ widgets().length }})</button>
+      @if (selectedWidgetId()) {
+        <button class="action-btn" (click)="inspect.emit()">Style &amp; layout</button>
+      }
       <button type="button" class="edit-toggle" [attr.aria-pressed]="editing()" (click)="toggleEditing()">
         {{ editing() ? 'Done editing' : 'Edit layout' }}
       </button>
@@ -60,16 +67,11 @@
         }
       </div>
     </div>
-    <div class="edit-info" role="status">
-      @if (editing()) {
-        <strong>{{ target() }} grid</strong> &middot; {{ hint() || 'Drag Move or a resize handle. Esc cancels. Use the inspector for exact values.' }}
-        @if (!config().layout?.rowHeight || (!config().layout?.columns && previewConfig().layout?.columns)) {
-          <div>First change saves grid defaults where missing: {{ previewConfig().layout?.columns ?? 'responsive' }} columns, {{ previewConfig().layout?.rowHeight }} px minimum rows.</div>
-        }
-      } @else {
-        Choose Edit layout to move or resize widgets. Drag a palette item onto the grid to add it.
-      }
-    </div>
+    @if (editing()) {
+      <div class="edit-info" role="status">
+        {{ hint() || 'Drag any widget to move it. Drag a blue handle to resize. Double-click for properties. Esc cancels.' }}
+      </div>
+    }
     <div
       class="preview-surface"
       [class.constrained]="previewWidth() !== null"
@@ -79,7 +81,7 @@
         (pointercancel)="cancel()" (lostpointercapture)="cancel()" (window:keydown.escape)="cancel()"
         (window:blur)="cancel()" (dragover)="palette($event, false)" (drop)="palette($event, true)">
       @if (optionMessages().length) {
-        <button type="button" class="action-btn" (click)="reloadOptions.emit()">Reload filter options</button>
+        <button type="button" class="action-btn reload" (click)="reloadOptions.emit()" title="Reload filter options" aria-label="Reload filter options">&#8635;</button>
         @for (pair of optionMessages(); track pair[0]) {
           @if (pair[1].message) { <span role="status">{{ pair[0] }} &middot; {{ pair[1].message }}</span> }
         }
@@ -91,8 +93,8 @@
         (filterValuesChange)="filterValuesChange.emit($event)"
       />
       @if (surface(); as grid) {
-        <div class="grid-space" [style.height.px]="grid.rows[grid.rows.length - 1].end - grid.rows[grid.rows.length - 3].end"></div>
-        <div class="overlay" [style.left.px]="grid.left" [style.top.px]="grid.top">
+        <div class="grid-space" [style.height.px]="grid.extraHeight"></div>
+        <div class="overlay" [class.dragging]="moving()" [style.left.px]="grid.left" [style.top.px]="grid.top">
           @for (column of grid.columns; track $index) {
             @for (row of grid.rows; track $index) {
               <div class="cell" [style.left.px]="column.start" [style.top.px]="row.start"
@@ -100,17 +102,15 @@
             }
           }
           @for (box of handles(); track box.id) {
-            <div class="frame" [class.chosen]="isSelected(box.id)"
+            <div class="frame" [attr.data-tile]="box.id" [class.chosen]="isSelected(box.id)"
               [style.left.px]="box.left" [style.top.px]="box.top"
               [style.width.px]="box.width" [style.height.px]="box.height">
               <button type="button" class="grip move" (pointerdown)="begin($event, box.id, 'move')"
-                (click)="select.emit(box.id)" [attr.aria-label]="'Select or move ' + box.id">Move</button>
-              @if (isSelected(box.id)) {
+                (dblclick)="inspect.emit()" (click)="select.emit(box.id)" [attr.aria-label]="'Select or move ' + box.id" title="Drag to move. Double-click for properties."><span aria-hidden="true">&#10303;</span></button>
                 @for (action of resizeActions; track action) {
                   <span [class]="'grip ' + action" [title]="'Resize ' + action"
                     (pointerdown)="begin($event, box.id, action)"></span>
                 }
-              }
             </div>
           }
           @if (ghost(); as box) {

@@ -62,8 +62,8 @@ export function snap(grid: Grid, p: Placement, action: Action, dx: number, dy: n
   if (action === 'move') {
     return {
       ...p,
-      column: cellAt(grid.columns, box.left + dx + Math.min(20, box.width / 2)),
-      row: cellAt(grid.rows, box.top + dy + Math.min(6, box.height / 2)),
+      column: Math.min(grid.columns.length - p.columnSpan + 1, nearest(grid.columns, box.left + dx, 'start')),
+      row: Math.min(grid.rows.length - p.rowSpan + 1, nearest(grid.rows, box.top + dy, 'start')),
     };
   }
   return {
@@ -73,4 +73,38 @@ export function snap(grid: Grid, p: Placement, action: Action, dx: number, dy: n
     rowSpan: action === 'width' ? p.rowSpan :
       nearest(grid.rows, box.top + box.height + dy, 'end') - p.row + 1,
   };
+}
+
+export type Tile = Grid['occupied'][number];
+
+function overlaps(a: Placement, b: Placement) {
+  return a.column < b.column + b.columnSpan && b.column < a.column + a.columnSpan &&
+    a.row < b.row + b.rowSpan && b.row < a.row + a.rowSpan;
+}
+
+// Always solve from the layout at pointer-down, so reversing a drag restores neighbors.
+export function arrange(grid: Grid, id: string | null, next: Placement, move: boolean): Tile[] {
+  const current = grid.occupied.find(tile => tile.id === id)?.placement;
+  const others = grid.occupied.filter(tile => tile.id !== id);
+  const hits = others.filter(tile => overlaps(next, tile.placement));
+  if (move && current && hits.length === 1) {
+    const hit = hits[0];
+    if (hit.placement.column === next.column && hit.placement.row === next.row &&
+        hit.placement.columnSpan <= current.columnSpan && hit.placement.rowSpan <= current.rowSpan &&
+        !overlaps(current, next)) {
+      const swapped = { ...hit.placement, column: current.column, row: current.row };
+      return others.map(tile => tile === hit ? { id: tile.id, placement: swapped } : tile);
+    }
+  }
+  const settled = [next];
+  return others.sort((a,b) => a.placement.row - b.placement.row).map(tile => {
+    const p = { ...tile.placement };
+    for (;;) {
+      const collision = settled.find(other => overlaps(other, p));
+      if (!collision) break;
+      p.row = collision.row + collision.rowSpan;
+    }
+    settled.push(p);
+    return { id: tile.id, placement: p };
+  });
 }

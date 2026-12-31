@@ -104,3 +104,53 @@
 .dashboard-renderer__unsupported .dashboard-renderer__widget-title {
   color: inherit;
 }
+
+/* An explicit span owns its grid area. Unplaced widgets retain intrinsic sizing. */
+.dashboard-renderer__widget.sized {
+  align-self: stretch;
+  contain: size;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sized > :not(h2) { flex: 1 1 0; display: block; min-height: 0; }
+.sized > h2 { flex: none; margin-bottom: 6px; }
+
+/* Limit these rules to widget interiors in this renderer, never standalone charts. */
+:host ::ng-deep .dashboard-renderer__widget.sized > :not(h2) > :first-child {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: auto;
+}
+:host ::ng-deep .sized .statistic-card { justify-content: safe center; }
+:host ::ng-deep .sized :is([class$="__canvas-wrap"], .uds-district-map__frame, .data-table__scroll) {
+  flex: 1 1 0;
+  min-height: 52px;
+  height: auto;
+}
+:host ::ng-deep .sized :is(.pie-chart__content,.doughnut-chart__content) {
+  flex: 1 1 0;
+  min-height: 90px;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: auto;
+}
+:host ::ng-deep .sized :is(.pie-chart__canvas-wrap,.doughnut-chart__canvas-wrap) {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+:host ::ng-deep .sized [class$="__legend"] {
+  flex: none;
+  max-height: 28%;
+  overflow: auto;
+}
+:host ::ng-deep .sized figcaption { margin-bottom: 8px; }
+
+:host ::ng-deep .sized :is(.bar-chart__legend, .horizontal-bar-chart__legend) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  padding-top: 8px;
+}
+:host ::ng-deep .sized .data-table { padding-block: var(--uds-widget-padding, 12px); }

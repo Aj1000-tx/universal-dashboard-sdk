@@ -45,6 +45,8 @@ interface ImportState {
   styleUrl: './app.css',
 })
 export class App {
+  readonly paletteOpen = signal(true);
+  readonly propertiesOpen = signal(false);
   readonly sourcesOpen = signal(false);
   readonly activePanel = signal<StudioPanel>('canvas');
   readonly inspectorError = signal<string | null>(null);
@@ -62,6 +64,12 @@ export class App {
 
   setActivePanel(panel: StudioPanel): void {
     this.activePanel.set(panel);
+    if (panel === 'inspector') this.propertiesOpen.set(true);
+  }
+
+  showExport() {
+    this.setActivePanel('inspector');
+    requestAnimationFrame(() => document.querySelector('.export-section')?.scrollIntoView({block:'start'}));
   }
 
   onNewDashboard(): void {

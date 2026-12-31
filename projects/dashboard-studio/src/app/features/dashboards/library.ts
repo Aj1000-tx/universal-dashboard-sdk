@@ -23,6 +23,15 @@ export class DashboardLibrary {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly listError = signal('');
+  readonly copied = signal(false);
+  async copyLink(id: string) {
+    const link = location.origin + '/view/' + id;
+    try {
+      await navigator.clipboard.writeText(link);
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 1800);
+    } catch { window.prompt('Copy viewer link', link); }
+  }
   readonly origin = location.origin;
   private readonly http = inject(HttpClient);
   private readonly base = platformBase() + '/api/dashboards';

@@ -6,10 +6,11 @@ import { withOptions } from '../filters/dynamic-options';
 import type { OptionState } from '../filters/options';
 import type { LiveState } from '../questions/live-questions';
 import { labelSnapshot, questionId } from '../questions/visualization';
-import { available, bounds, cellAt, fits, nearest, snap, tracks, type Action, type Grid, type Placement } from './canvas-grid';
+import { arrange, bounds, cellAt, fits, nearest, snap, tracks, type Action, type Grid, type Placement } from './canvas-grid';
 
 interface Surface extends Grid {
   element: HTMLElement;
+  extraHeight: number;
   left: number;
   top: number;
 }
@@ -73,6 +74,8 @@ export class CanvasPanelComponent {
   );
 
   readonly canvasEdit = output<CanvasEdit>();
+  readonly inspect = output<void>();
+  readonly layers = signal(false);
   readonly resizeActions = ['width', 'height', 'both'] as const;
   readonly editing = signal(false);
   private readonly renderer = viewChild.required(DashboardRenderer);
@@ -84,8 +87,26 @@ export class CanvasPanelComponent {
     const base = widgets.some((w, i) => w !== original.widgets[i]) ? { ...original, widgets } : original;
     const source = base.filters?.some(f => f.type === 'dropdown' && f.optionSource)
       ? { ...base, filters: withOptions(base.filters, this.optionStates()) } : base;
-    return this.editing() ? { ...source, layout: canvasLayout(source, this.target()) } : source;
+    if (!this.editing()) return source;
+    const layout = canvasLayout(source, this.target());
+    const widgetsWithSize = source.widgets.map(widget => {
+      const size = this.defaultSize(widget.type, layout.columns ?? 1, layout.rowHeight ?? 68);
+      if (!source.layout?.breakpoints && !widget.layout?.rowSpan) return { ...widget, layout: { ...size, ...widget.layout } };
+      return widget;
+    });
+    return { ...source, widgets: widgetsWithSize, layout };
   });
+
+  private defaultSize(type: DashboardWidgetType, columns: number, height: number) {
+    const card = type === 'statistic-card';
+    return {
+      columnSpan: type === 'data-table' ? columns : Math.max(1, Math.floor(columns / (card ? 3 : 2))),
+      rowSpan: Math.max(1, Math.round((card ? 140 : 350) / height)),
+    };
+  }
+
+  private readonly previewTiles = new Map<HTMLElement, string>();
+  readonly moving = signal<string | null>(null);
   readonly surface = signal<Surface | null>(null);
   readonly handles = computed(() => {
     const grid = this.surface();
@@ -94,6 +115,7 @@ export class CanvasPanelComponent {
   readonly hint = signal('');
   readonly ghost = signal<(ReturnType<typeof bounds> & { valid: boolean }) | null>(null);
   private gesture?: Gesture;
+  private scrollFrame = 0;
   paletteType: DashboardWidgetType | null = null;
 
   constructor() {
@@ -108,8 +130,7 @@ export class CanvasPanelComponent {
       const grid = stage.querySelector<HTMLElement>('.dashboard-renderer__grid');
       if (!grid) return;
       const refresh = () => {
-        this.cancel();
-        this.surface.set(this.measure(stage, grid));
+        if (!this.gesture) this.surface.set(this.measure(stage, grid));
       };
       refresh();
       if (typeof ResizeObserver === 'undefined') return;
@@ -133,10 +154,12 @@ export class CanvasPanelComponent {
       this.hint.set('Use the inspector for this grid size.');
       return null;
     }
-    const step = this.previewConfig().layout?.rowHeight ?? 120;
+    const step = this.previewConfig().layout?.rowHeight ?? 68;
     // Include room below the last occupied track for new rows.
-    rows.push(step, step);
+    const extra = Math.max(10, Math.min(32, Math.ceil(400 / step)));
+    rows.push(...Array(extra).fill(step));
     const grid: Surface = {
+      extraHeight: extra * (step + (parseFloat(style.rowGap) || 0)),
       element, left: rect.left - origin.left, top: rect.top - origin.top,
       columns: tracks(cols, parseFloat(style.columnGap) || 0),
       rows: tracks(rows, parseFloat(style.rowGap) || 0),
@@ -168,14 +191,40 @@ export class CanvasPanelComponent {
     this.paletteType = type;
     if (type) {
       this.editing.set(true);
-      this.hint.set('Drop in a free cell');
+      this.hint.set('Drop to insert a widget. Other widgets will make room.');
     }
   }
 
   cancel(): void {
+    cancelAnimationFrame(this.scrollFrame);
+    this.restoreTiles();
+    this.moving.set(null);
     this.gesture = undefined;
     this.ghost.set(null);
     this.hint.set('');
+  }
+
+  private restoreTiles() {
+    for (const [tile, style] of this.previewTiles) tile.style.cssText = style;
+    this.previewTiles.clear();
+  }
+
+  private draw(grid: Surface, id: string, p: Placement, moving: boolean) {
+    const placements = arrange(grid, id, p, moving);
+    placements.push({ id, placement: p });
+    const elements = Array.from(grid.element.querySelectorAll<HTMLElement>(':scope > [data-widget-id]'));
+    for (const item of placements) {
+      const tile = elements.find(el => el.dataset['widgetId'] === item.id);
+      const from = grid.occupied.find(t => t.id === item.id)?.placement;
+      if (!tile || !from || !fits(grid, item.placement)) continue;
+      const start = bounds(grid, from);
+      const end = bounds(grid, item.placement);
+      if (!this.previewTiles.has(tile)) this.previewTiles.set(tile, tile.style.cssText);
+      tile.style.transform = `translate(${end.left - start.left}px, ${end.top - start.top}px)`;
+      tile.style.width = end.width + 'px';
+      tile.style.height = end.height + 'px';
+      tile.style.zIndex = item.id === id ? '5' : '1';
+    }
   }
 
   begin(event: PointerEvent, id: string, action: Action): void {
@@ -192,6 +241,20 @@ export class CanvasPanelComponent {
     };
   }
 
+  private scrollWhileDragging(event: PointerEvent) {
+    cancelAnimationFrame(this.scrollFrame);
+    const pane = this.stage().nativeElement.closest<HTMLElement>('.studio-canvas');
+    if (!pane) return;
+    const { top, bottom } = pane.getBoundingClientRect();
+    const delta = event.clientY > bottom - 40 ? 14 : event.clientY < top + 68 ? -14 : 0;
+    if (!delta) return;
+    this.scrollFrame = requestAnimationFrame(() => {
+      const before = pane.scrollTop;
+      pane.scrollTop += delta;
+      if (this.gesture && pane.scrollTop !== before) this.pointer(event, false);
+    });
+  }
+
   pointer(event: PointerEvent, finish: boolean): void {
     const drag = this.gesture;
     if (!drag || drag.pointer !== event.pointerId) return;
@@ -199,12 +262,26 @@ export class CanvasPanelComponent {
     const dx = event.clientX - rect.left - drag.x;
     const dy = event.clientY - rect.top - drag.y;
     const p = snap(drag.grid, drag.original, drag.action, dx, dy);
+    if (drag.action !== 'move') {
+      p.columnSpan = Math.max(1, p.columnSpan);
+      p.rowSpan = Math.max(1, p.rowSpan);
+    }
     const same = p.column === drag.original.column && p.row === drag.original.row &&
       p.columnSpan === drag.original.columnSpan && p.rowSpan === drag.original.rowSpan;
     const valid = this.feedback(event, drag.grid, p, drag.id);
-    if (!finish) return;
+    if (!finish) {
+      this.scrollWhileDragging(event);
+      if (valid && !same) {
+        this.moving.set(drag.id);
+        this.draw(drag.grid, drag.id, p, drag.action === 'move');
+      } else {
+        this.restoreTiles();
+        this.moving.set(null);
+      }
+      return;
+    }
     this.cancel();
-    if (valid && !same) this.commit(p, { id: drag.id });
+    if (valid && !same) this.commit(p, { id: drag.id }, drag.action === 'move');
   }
 
   emptyDrop(event: DragEvent, drop: boolean): void {
@@ -213,7 +290,7 @@ export class CanvasPanelComponent {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
     if (drop && event.dataTransfer.getData('application/x-dashboard-widget') === type) {
-      this.commit({ column: 1, row: 1, columnSpan: 1, rowSpan: 1 }, { type });
+      this.commit({ column: 1, row: 1, ...this.defaultSize(type, this.config().layout?.columns ?? 12, this.config().layout?.rowHeight ?? 68) }, { type });
       this.paletteDrag(null);
     }
   }
@@ -224,10 +301,11 @@ export class CanvasPanelComponent {
     if (!grid || !type || !event.dataTransfer) return;
     event.preventDefault();
     const box = grid.element.getBoundingClientRect();
+    const size = this.defaultSize(type, grid.columns.length, this.previewConfig().layout?.rowHeight ?? 68);
     const placement = {
-      column: cellAt(grid.columns, event.clientX - box.left),
+      column: Math.min(grid.columns.length - size.columnSpan + 1, cellAt(grid.columns, event.clientX - box.left)),
       row: cellAt(grid.rows, event.clientY - box.top),
-      columnSpan: 1, rowSpan: 1,
+      ...size,
     };
     const valid = this.feedback(event, grid, placement);
     event.dataTransfer.dropEffect = valid ? 'copy' : 'none';
@@ -243,15 +321,19 @@ export class CanvasPanelComponent {
     const rect = grid.element.getBoundingClientRect();
     const inside = event.clientX >= rect.left && event.clientX <= rect.right &&
       event.clientY >= rect.top && event.clientY <= rect.top + grid.rows[grid.rows.length - 1].end;
-    const valid = inside && available(grid, p, id);
+    const valid = fits(grid, p) && (inside || (!!id && event.clientX >= rect.left - 48 &&
+      event.clientX <= rect.right + 48 && event.clientY >= rect.top - 48 &&
+      event.clientY <= rect.top + grid.rows[grid.rows.length - 1].end));
     this.ghost.set(fits(grid, p) ? { ...bounds(grid, p), valid } : null);
     this.hint.set(valid ? `Column ${p.column}, row ${p.row} | ${p.columnSpan} x ${p.rowSpan}` :
-      'Occupied or outside grid');
+      'Outside the grid');
     return valid;
   }
 
-  private commit(placement: Placement, item: CanvasEdit['item']): void {
-    this.canvasEdit.emit({ placement, item, source: this.config(), target: this.target() });
+  private commit(placement: Placement, item: CanvasEdit['item'], move = false): void {
+    const grid = this.surface();
+    const neighbors = grid ? arrange(grid, 'id' in item ? item.id : null, placement, move) : [];
+    this.canvasEdit.emit({ neighbors, placement, item, source: this.config(), target: this.target() });
   }
 
   isSelected(id: string): boolean {
