@@ -1,6 +1,9 @@
 import type { DashboardData, DashboardWidget } from 'dashboard-sdk';
 
 export interface Result {
+  connection?: string;
+  dataset?: string;
+  question?: string;
   columns: { name: string; type: string }[];
   rows: Record<string, string | number | boolean | null>[];
   scope: 'database' | 'bounded-api';
@@ -9,7 +12,7 @@ export interface Result {
 }
 
 export const types = ['statistic-card', 'bar-chart', 'horizontal-bar-chart', 'line-chart',
-  'pie-chart', 'doughnut-chart', 'data-table'] as const;
+  'area-chart', 'pie-chart', 'doughnut-chart', 'data-table'] as const;
 export type Visualization = typeof types[number];
 
 export function questionId(widget: DashboardWidget): string | undefined {
@@ -42,7 +45,7 @@ export function questionData(result: Result): DashboardData {
     const values = result.rows.map(row => row[column.name]);
     data['labels' + index] = values.map(value => String(value ?? '(null)'));
     if (numeric(result, index)) {
-      data['values' + index] = values.map(Number);
+      data['multi' + index] = data['values' + index] = values.map(Number);
       if (values.length === 1) data['scalar' + index] = Number(values[0]);
     }
   });
@@ -50,7 +53,7 @@ export function questionData(result: Result): DashboardData {
 }
 
 export function visualization(result: Result, id: string, type: Visualization, title: string,
-                              label: number, value: number): DashboardWidget | null {
+                              label: number, value: number, multi = false): DashboardWidget | null {
   const prefix = 'q' + id + '.';
   const base = { id: 'preview', title: title.trim() || 'Question result' };
   if (type === 'data-table') {
@@ -66,5 +69,16 @@ export function visualization(result: Result, id: string, type: Visualization, t
     const numbers = result.rows.map(row => Number(row[result.columns[value].name]));
     if (numbers.some(n => n < 0) || !numbers.some(n => n > 0)) return null;
   }
-  return { ...base, type, binding: { labels: prefix + 'labels' + label, values: prefix + 'values' + value } };
+  return { ...base, type, binding: { labels: prefix + 'labels' + label, values: prefix + (multi ? 'multi' : 'values') + value } };
+}
+
+export function chartMeasures(widget: DashboardWidget, result:Result) {
+  if (!('labels' in widget.binding && 'values' in widget.binding)) return [];
+  const primary = /[.]multi(\d+)$/.exec(widget.binding.values);
+  if (!primary) return [];
+  const label = widget.binding.labels;
+  return result.columns.map((column,i)=>({column,i})).filter(({i})=>
+    !label.endsWith('.labels'+i) && numeric(result,i)).sort((a,b)=>Number(b.i===+primary[1])-Number(a.i===+primary[1]))
+    .map(({column})=>({label:column.name,values:result.rows.map(row=>Number(row[column.name]))}))
+    .filter(m=>!['pie-chart','doughnut-chart'].includes(widget.type) || (m.values.every(n=>n>=0)&&m.values.some(n=>n>0)));
 }

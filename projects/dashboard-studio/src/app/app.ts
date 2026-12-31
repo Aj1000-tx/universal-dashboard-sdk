@@ -1,3 +1,5 @@
+import { Details } from './features/questions/details';
+import { template, titles } from './features/preview/government';
 import { DashboardLibrary } from './features/dashboards/library';
 import { FiltersComponent } from './features/filters/filters.component';
 import { DynamicOptions } from './features/filters/dynamic-options';
@@ -40,11 +42,21 @@ interface ImportState {
   selector: 'studio-editor',
   standalone: true,
   providers: [LiveQuestions, DynamicOptions],
-  imports: [DashboardLibrary, FiltersComponent, QuestionsComponent, SourcesComponent, BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
+  imports: [Details, DashboardLibrary, FiltersComponent, QuestionsComponent, SourcesComponent, BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
+  readonly titles = titles;
+  readonly executive = signal(false);
+  start(index:number, gallery:HTMLDialogElement) {
+    if(this.store.dirty() && !confirm('Replace unsaved changes with a fresh dashboard?')) return;
+    this.onNewDashboard();
+    this.store.applyImportedConfig(template(index));
+    this.setActivePanel('canvas');
+    this.propertiesOpen.set(false);
+    gallery.close();
+  }
   readonly paletteOpen = signal(true);
   readonly propertiesOpen = signal(false);
   readonly sourcesOpen = signal(false);

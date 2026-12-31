@@ -86,7 +86,7 @@
           @if (pair[1].message) { <span role="status">{{ pair[0] }} &middot; {{ pair[1].message }}</span> }
         }
       }
-      <uds-dashboard-renderer
+      <uds-dashboard-renderer [sources]="sources()" [measures]="measures()" (drill)="drill.emit($event)"
         [config]="previewConfig()"
         [data]="previewData()"
         [filterValues]="filterValues()"
@@ -115,7 +115,7 @@
           }
           @if (ghost(); as box) {
             <div class="ghost" [class.invalid]="!box.valid" [style.left.px]="box.left"
-              [style.top.px]="box.top" [style.width.px]="box.width" [style.height.px]="box.height"></div>
+              [style.top.px]="box.top" [style.width.px]="box.width" [style.height.px]="box.height"><b>{{ box.size.replace("x", "\u00d7") }}</b></div>
           }
         </div>
       }

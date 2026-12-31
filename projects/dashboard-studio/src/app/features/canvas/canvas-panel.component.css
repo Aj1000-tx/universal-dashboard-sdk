@@ -230,3 +230,6 @@
 .ghost { background:#15895a0d; outline:3px solid #13877c; border-radius:12px }
 
 .ghost.invalid { background: #dc262626; outline-color: #b91c1c; }
+
+.ghost { background:#0d948826; transition: left .09s, top .09s, width .09s, height .09s }
+.ghost b { position:absolute; right:4px; bottom:4px; color:white; background:#0f294a; font:600 12px system-ui; border-radius:5px; padding:5px 9px }

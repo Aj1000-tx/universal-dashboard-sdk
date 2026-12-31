@@ -139,7 +139,7 @@ export const DASHBOARD_SIZE_LIMITS = {
   rowSpacing: [0, 256],
 } as const;
 export const WIDGET_SHADOWS = ['none', 'small', 'medium', 'large'] as const;
-export const WIDGET_COLOR_KEYS = ['backgroundColor', 'textColor', 'borderColor'] as const;
+export const WIDGET_COLOR_KEYS = ['backgroundColor', 'textColor', 'accentColor', 'borderColor'] as const;
 const WIDGET_COLOR = /^(?:#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|transparent|black|white|red|green|blue|gray|orange|purple|navy|teal)$/;
 
 export function isWidgetColor(value: unknown): value is string {
@@ -154,6 +154,7 @@ export function isPixelSize(value: unknown, [min, max]: readonly [number, number
 export interface DashboardWidgetStyle {
   backgroundColor?: string;
   textColor?: string;
+  accentColor?: string;
   borderColor?: string;
   borderWidth?: number;
   borderRadius?: number;
@@ -219,6 +220,7 @@ export interface DashboardHorizontalBarChartWidget
 export interface DashboardAreaChartWidget extends DashboardWidgetConfigBase<'area-chart'> {
   title: string;
   binding: DashboardCategoryValueBinding;
+  seriesColors?: string[];
   lineColor?: string;
   fillColor?: string;
 }
@@ -226,6 +228,7 @@ export interface DashboardAreaChartWidget extends DashboardWidgetConfigBase<'are
 export interface DashboardLineChartWidget extends DashboardWidgetConfigBase<'line-chart'> {
   title: string;
   binding: DashboardCategoryValueBinding;
+  seriesColors?: string[];
   lineColor?: string;
 }
 

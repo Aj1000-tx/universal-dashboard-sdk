@@ -49,7 +49,9 @@ def question_routes(settings: Settings, sources: Sources):
             raise
         except Exception:
             raise SourceError("Query failed. Check fields, permissions, connection and timeout.") from None
-        return {"status": "ok", **result}
+        kind = {"postgresql": "PostgreSQL", "mysql": "MySQL", "mariadb": "MariaDB", "rest": "REST API"}
+        return {"status": "ok", **result, "connection": f"{kind[source.kind]} / {source.name}",
+                "dataset": query.table or query.path or "REST response"}
 
     @router.post("/run")
     def run(request: Run):
@@ -79,7 +81,24 @@ def question_routes(settings: Settings, sources: Sources):
         query = definition(key)
         # Never mutate the stored model. SQLAlchemy adds one WHERE predicate per filter (AND).
         combined = query.model_copy(update={"filters": [*query.filters, *request.filters]})
-        return execute(combined, request.confirm_post, parameters=request.parameters)
+        result = execute(combined, request.confirm_post, parameters=request.parameters)
+        with sources.transaction() as db:
+            name = db.execute("SELECT name FROM saved_questions WHERE id=?", (key,)).fetchone()[0]
+        return {**result, "question": name}
+
+    @router.post("/{key}/details")
+    def details(key: str, request: Refresh):
+        query = definition(key)
+        # Restrict underlying records to the original projection and measure inputs.
+        fields = [*query.group_by, *query.columns, *(a.column for a in query.aggregates if a.column)]
+        if not fields:
+            raise SourceError("Select a dimension or measure column to inspect records.")
+        detail = query.model_copy(update={
+            "filters": [*query.filters, *request.filters],
+            "columns": list(dict.fromkeys(fields)), "group_by": [], "aggregates": [],
+            "sort": [], "limit": min(query.limit, 200),
+        })
+        return execute(detail, False, parameters=request.parameters)
 
     @router.get("/{key}/targets")
     def targets(key: str):

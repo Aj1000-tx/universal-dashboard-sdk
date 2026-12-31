@@ -1,3 +1,4 @@
+import { Details } from '../questions/details';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -13,7 +14,7 @@ import { DynamicOptions, withOptions } from '../filters/dynamic-options';
 
 @Component({
   selector: 'published-viewer',
-  imports: [DashboardRenderer, DatePipe],
+  imports: [Details, DashboardRenderer, DatePipe],
   providers: [StudioEditorStore, LiveQuestions, DynamicOptions],
   styles: `
     :host { display:block; background:#f1f5fa; min-height:100vh; padding:3vw; color:#102c49 }
@@ -40,7 +41,7 @@ import { DynamicOptions, withOptions } from '../filters/dynamic-options';
         @for (w of store.widgets(); track w.id) {
           @if (notice(w); as message) { <p role="status">{{ w.title }} &middot; {{ message }}</p> }
         }
-        <uds-dashboard-renderer [config]="config()" [data]="live.data()" [filterValues]="store.previewFilterValues()"
+        <studio-details #details /><uds-dashboard-renderer [sources]="live.sources()" [measures]="live.measures()" (drill)="details.open($event)" [config]="config()" [data]="live.data()" [filterValues]="store.previewFilterValues()"
           (filterValuesChange)="store.setPreviewFilterValues($event)" />
       } @else { <p role="status">{{ message() }}</p> }
     </main>

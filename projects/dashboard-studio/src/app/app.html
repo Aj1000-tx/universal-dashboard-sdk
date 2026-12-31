@@ -1,10 +1,29 @@
-<div class="studio-shell">
+<studio-details #details />
+<div class="studio-shell" [class.executive]="executive()">
+  <dialog #gallery class="gallery" aria-label="New from Template">
+    <button style="float:right" class="studio-btn" (click)="gallery.close()">Close</button>
+    <h2>New from Template</h2>
+    <p>Start a fresh dashboard with Studio sample data or an empty grid.</p>
+    <div>@for(name of titles; track name){
+      <button (click)="start($index,gallery)">
+        <span>@for(w of $index!==3 ? ($index===0?[3,3,3,3,6,6,12]:[6,6,6,6,12]) : [];track $index){
+          <i [style.grid-column]="'span '+w"></i>
+        }</span>{{name}}
+      </button>
+    }</div>
+  </dialog>
   <header class="studio-toolbar">
     <div class="studio-brand">
       <p class="studio-eyebrow" title="One layout and shared filters for Metabase snapshots, SQL and REST. No iframe.">Metabase Hybrid &middot; Saved questions in Angular</p>
       <h1 class="studio-title">{{ store.activeDashboardName() || store.config().title }}</h1>
     </div>
 
+    @if(!filtersOpen() && !questionsOpen() && !sourcesOpen()){
+      <div class="modes">
+        <button [attr.aria-pressed]="!executive()" (click)="executive.set(false)">Studio Editor</button>
+        <button [attr.aria-pressed]="executive()" (click)="executive.set(true)">Executive Viewer</button>
+      </div>
+    }
     <studio-backend-status />
     <studio-library (opened)="filtersOpen.set(false); sourcesOpen.set(false); questionsOpen.set(false); setActivePanel('canvas')" />
     <button class="studio-btn studio-btn-secondary" id="source-toggle" (click)="filtersOpen.set(false); questionsOpen.set(false); sourcesOpen.set(!sourcesOpen())">
@@ -20,6 +39,7 @@
     <div class="studio-toolbar-actions">
       <button class="studio-btn panel-switch" [attr.aria-pressed]="paletteOpen()" (click)="paletteOpen.set(!paletteOpen())">+ Widgets</button>
       <button type="button" class="studio-btn studio-btn-secondary" (click)="onNewDashboard()">New</button>
+      <button class="studio-btn template-btn" (click)="gallery.showModal()">New from Template</button>
       <button type="button" class="studio-btn" (click)="store.undo()" [disabled]="!store.canUndo()">Undo</button>
       <button type="button" class="studio-btn" (click)="store.redo()" [disabled]="!store.canRedo()">Redo</button>
       <label class="studio-btn studio-file-btn" title="Import DashboardConfig JSON (diagnose only)">
@@ -68,12 +88,13 @@
       <div class="panel-header">
         <h2 id="palette-heading">Add a widget</h2>
       </div>
+      <button class="rail-template" (click)="gallery.showModal()">Browse templates</button>
       <studio-palette-panel (dragging)="canvas.paletteDrag($event)" (add)="onAddWidget($event)" />
     </section>
 
     <section class="studio-panel studio-canvas" [class.mobile-active]="activePanel() === 'canvas'" aria-labelledby="canvas-heading">
       <h2 class="sr-only" id="canvas-heading">Canvas</h2>
-      <studio-canvas-panel #canvas
+      <studio-canvas-panel #canvas [executive]="executive()" [sources]="live.sources()" [measures]="live.measures()" (drill)="details.open($event)"
         (inspect)="setActivePanel('inspector')"
         (canvasEdit)="store.applyCanvasEdit($event)"
         [widgets]="store.widgets()"
@@ -101,7 +122,8 @@
         <h2 id="inspector-heading">Properties</h2>
         <button class="studio-btn" aria-label="Close properties" (click)="propertiesOpen.set(false); setActivePanel('canvas')">&times;</button>
       </div>
-      <studio-inspector-panel
+      <studio-inspector-panel (filters)="filtersOpen.set(true)" (questions)="questionsOpen.set(true)"
+        [source]="live.sources()[store.selectedWidgetId() ?? ''] || ''"
         [dashboardTitle]="store.config().title"
         [theme]="store.config().theme"
         [layout]="store.config().layout"

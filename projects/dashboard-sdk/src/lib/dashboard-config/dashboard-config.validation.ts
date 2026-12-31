@@ -102,8 +102,8 @@ const WIDGET_SPECIFIC_KEYS: Record<string, Set<string>> = {
   'statistic-card': new Set(['title', 'subtitle', 'binding']),
   'bar-chart': new Set(['title', 'barColors', 'selection', 'binding']),
   'horizontal-bar-chart': new Set(['title', 'barColors', 'selection', 'binding']),
-  'area-chart': new Set(['title', 'lineColor', 'fillColor', 'binding']),
-  'line-chart': new Set(['title', 'lineColor', 'binding']),
+  'area-chart': new Set(['title', 'seriesColors', 'lineColor', 'fillColor', 'binding']),
+  'line-chart': new Set(['title', 'seriesColors', 'lineColor', 'binding']),
   'pie-chart': new Set(['title', 'sliceColors', 'binding']),
   'doughnut-chart': new Set(['title', 'sliceColors', 'binding']),
   'scatter-plot': new Set(['title', 'binding']),
@@ -1104,7 +1104,7 @@ function validateWidget(
   if (hasOwn(value, 'subtitle') && typeof value['subtitle'] !== 'string') {
     addIssue(issues, pointer(path, 'subtitle'), 'INVALID_TYPE', 'Expected a subtitle string.');
   }
-  for (const key of ['barColors', 'sliceColors', 'colors', 'noDataColor', 'lineColor', 'fillColor']) {
+  for (const key of ['barColors', 'seriesColors', 'sliceColors', 'colors', 'noDataColor', 'lineColor', 'fillColor']) {
     if (!hasOwn(value, key)) {
       continue;
     }
@@ -1115,7 +1115,7 @@ function validateWidget(
       } else {
         validateColorArray(value[key], keyPath, issues);
       }
-    } else if (key === 'sliceColors' || key === 'colors') {
+    } else if (key === 'sliceColors' || key === 'seriesColors' || key === 'colors') {
       validateColorArray(value[key], keyPath, issues);
       if (key === 'colors' && type === 'district-map' && Array.isArray(value[key]) && value[key].length === 0) {
         addIssue(issues, keyPath, 'INVALID_VALUE', 'District map colors must not be empty.');

@@ -1,3 +1,4 @@
+import { sample } from '../preview/government';
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -5,7 +6,7 @@ import type { DashboardData, DashboardWidget, DashboardFilterValues, DashboardFi
 import { platformBase } from '../../backend-status';
 import { StudioEditorStore } from '../../state/studio-editor.store';
 import { DEFAULT_PREVIEW_DATA } from '../preview/default-preview-data';
-import { questionData, questionId, type Result } from './visualization';
+import { chartMeasures, questionData, questionId, type Result } from './visualization';
 
 export function runtimeFilters(widget: DashboardWidget, definitions: DashboardFilter[], values: DashboardFilterValues) {
   const filters: { column: string; op: string; value: string }[] = [];
@@ -30,7 +31,7 @@ export function runtimeFilters(widget: DashboardWidget, definitions: DashboardFi
   return { filters, parameters };
 }
 
-export interface LiveState { signature?: string; message: string; loading?: boolean; data?: DashboardData; post?: boolean }
+export interface LiveState { result?: Result; signature?: string; message: string; loading?: boolean; data?: DashboardData; post?: boolean }
 
 @Injectable()
 export class LiveQuestions {
@@ -39,10 +40,30 @@ export class LiveQuestions {
   private readonly base = platformBase();
   private readonly store = inject(StudioEditorStore);
   readonly states = signal<Record<string, LiveState>>({});
+  readonly sources = computed(() => Object.fromEntries(this.store.widgets().map(w => {
+    const id = questionId(w), result = id && this.states()[id]?.result;
+    const path = String(Object.values(w.binding)[0]);
+    return [w.id, result ? [...new Set([result.connection, result.dataset, result.question])].filter(Boolean).join(' / ')
+      : id ? 'Saved question / ' + (w.title || id) : 'Studio sample / ' + (path.startsWith('gov.') ? 'District services / '+w.title : path)];
+  })));
+  readonly measures = computed(() => {
+    const result: Record<string,{label:string;values:number[]}[]> = {};
+    for (const w of this.store.widgets()) {
+      const id = questionId(w);
+      const data = id && this.states()[id]?.result;
+      if (data) result[w.id] = chartMeasures(w,data);
+      if ('values' in w.binding && w.binding.values === 'gov.allocation.values') {
+        const data = sample(this.store.previewFilterValues());
+        result[w.id] = [{label:'Sanctioned',values:data.allocation.values},{label:'Utilized',values:data.department.values}];
+      }
+    }
+    return result;
+  });
   readonly data = computed(() => {
     const entries = Object.entries(this.states());
-    if (!entries.length) return DEFAULT_PREVIEW_DATA;
-    return { ...DEFAULT_PREVIEW_DATA, ...Object.fromEntries(entries.map(([id, s]) => ['q' + id, s.data ?? {}])) };
+    const gov = this.store.widgets().some(w=>Object.values(w.binding).some(path=>String(path).startsWith('gov.')));
+    if (!entries.length && !gov) return DEFAULT_PREVIEW_DATA;
+    return { ...DEFAULT_PREVIEW_DATA, ...(gov ? {gov:sample(this.store.previewFilterValues())} : {}), ...Object.fromEntries(entries.map(([id, s]) => ['q' + id, s.data ?? {}])) };
   });
 
   constructor() {
@@ -79,7 +100,7 @@ export class LiveQuestions {
     // Use the explicitly requested POST result. Opening a dashboard never consents to another POST.
     if (id && (post || this.states()[id])) {
       this.states.update(states => ({ ...states, [id]: {
-        data: questionData(result), post,
+        result, data: questionData(result), post,
         message: result.scope === 'bounded-api' ? 'Bounded API sample' : result.rows.length + ' database rows',
       } }));
     }
@@ -106,7 +127,7 @@ export class LiveQuestions {
       s[id] === pending ? { ...s, [id]: { ...state, signature } } : s);
     this.http.post<Result>(this.base + '/api/questions/' + id.split('_')[0] + '/run',
       { confirm_post: post, ...body }, { timeout: 30000 }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: result => finish({ data: questionData(result), post,
+      next: result => finish({ result, data: questionData(result), post,
         message: result.rows.length === 0 ? 'No matching records' : result.scope === 'bounded-api' ? 'Bounded API sample' : result.rows.length + ' database rows' }),
       error: error => {
         const detail = error.error?.detail;

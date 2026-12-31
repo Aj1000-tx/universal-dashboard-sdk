@@ -1,3 +1,4 @@
+import { presets } from '../preview/government';
 import { Component, effect, input, output, signal } from '@angular/core';
 import {
   DASHBOARD_SIZE_LIMITS, WIDGET_SIZE_LIMITS, WIDGET_SHADOWS, WIDGET_COLOR_KEYS,
@@ -36,6 +37,11 @@ export interface WidgetPropertyPatch {
   styleUrl: './inspector-panel.component.css',
 })
 export class InspectorPanelComponent {
+  readonly presets = Object.entries(presets);
+  readonly tab = signal(0);
+  readonly filters = output<void>();
+  readonly questions = output<void>();
+  readonly source = input('');
   readonly selectedWidget = input<DashboardWidget | null>(null);
   readonly dashboardTitle = input.required<string>();
   readonly theme = input<DashboardThemeConfig | undefined>();
@@ -59,7 +65,7 @@ export class InspectorPanelComponent {
   readonly dashboardLimits = DASHBOARD_SIZE_LIMITS;
   readonly widgetLimits = WIDGET_SIZE_LIMITS;
   readonly labels = {
-    backgroundColor: 'Background', textColor: 'Text', borderColor: 'Border',
+    backgroundColor: 'Background', textColor: 'Text', accentColor:'Accent', borderColor: 'Border',
     borderWidth: 'Border width', borderRadius: 'Border radius', padding: 'Padding',
     fontSize: 'Font size', titleFontSize: 'Title font size',
     rowHeight: 'Minimum row height', rowSpacing: 'Row spacing',
@@ -103,7 +109,7 @@ export class InspectorPanelComponent {
       const shadow = WIDGET_SHADOWS.find(s => s === value);
       if (!shadow) return;
       style.shadow = shadow;
-    } else if (key === 'backgroundColor' || key === 'textColor' || key === 'borderColor') {
+    } else if (key === 'backgroundColor' || key === 'textColor' || key === 'accentColor' || key === 'borderColor') {
       if (!isWidgetColor(value)) return;
       style[key] = value;
     } else {
