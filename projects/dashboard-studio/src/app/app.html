@@ -3,7 +3,7 @@
   <dialog #gallery class="gallery" aria-label="New from Template">
     <button style="float:right" class="studio-btn" (click)="gallery.close()">Close</button>
     <h2>New from Template</h2>
-    <p>Start a fresh dashboard with Studio sample data or an empty grid.</p>
+    <p>{{ loadingTemplate() ? 'Connecting to executive services...' : 'Use live demo questions when available, or Studio samples offline.' }}</p>
     <div>@for(name of titles; track name){
       <button (click)="start($index,gallery)">
         <span>@for(w of $index!==3 ? ($index===0?[3,3,3,3,6,6,12]:[6,6,6,6,12]) : [];track $index){

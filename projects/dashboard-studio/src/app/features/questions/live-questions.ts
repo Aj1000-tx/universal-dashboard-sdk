@@ -59,6 +59,18 @@ export class LiveQuestions {
     }
     return result;
   });
+  private widgetData(widget: DashboardWidget, result: Result) {
+    const data = questionData(result);
+    if(widget.type==='district-map'){
+      const map = DEFAULT_PREVIEW_DATA['districtMap'] as {geoJson:{features:{properties:{id:string;name:string}}[]}};
+      data['geoJson']=map.geoJson;
+      data['regions']=Object.fromEntries(map.geoJson.features.map(({properties:f})=>{
+        const row=result.rows.find(r=>r[result.columns[0].name]===f.name);
+        return [f.id,row ? Number(row[result.columns[1].name]):0];
+      }));
+    }
+    return data;
+  }
   readonly data = computed(() => {
     const entries = Object.entries(this.states());
     const gov = this.store.widgets().some(w=>Object.values(w.binding).some(path=>String(path).startsWith('gov.')));
@@ -127,7 +139,7 @@ export class LiveQuestions {
       s[id] === pending ? { ...s, [id]: { ...state, signature } } : s);
     this.http.post<Result>(this.base + '/api/questions/' + id.split('_')[0] + '/run',
       { confirm_post: post, ...body }, { timeout: 30000 }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: result => finish({ result, data: questionData(result), post,
+      next: result => finish({ result, data: this.widgetData(widget,result), post,
         message: result.rows.length === 0 ? 'No matching records' : result.scope === 'bounded-api' ? 'Bounded API sample' : result.rows.length + ' database rows' }),
       error: error => {
         const detail = error.error?.detail;

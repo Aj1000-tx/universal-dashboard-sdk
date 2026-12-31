@@ -190,3 +190,29 @@ export function template(index: number): DashboardConfig {
         }),
   };
 }
+
+export function connectedTemplate(index:number, catalog:Record<string,string>): DashboardConfig {
+  const config=template(index);
+  if(!config.widgets.length) return config;
+  config.description='Executive services | PostgreSQL: 80 applications. REST table: first 40 cases before filters.';
+  config.filters=[{type:'dropdown', key:'district', label:'District',
+    options:['North','South','East','West','Central'].map(value=>({label:value,value}))}];
+  for(const widget of config.widgets){
+    const key=widget.id==='records'?['services','audit','cases'][index]:widget.id;
+    const id=catalog[key];
+    if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)) return template(index);
+    const prefix='q'+id+'.';
+    widget.filterMappings=[{filterKey:'district',field:'district',target:'field',op:'eq'}];
+    if(widget.type==='statistic-card') widget.binding={value:prefix+'scalar0'};
+    else if(widget.type==='district-map') widget.binding={geoJson:prefix+'geoJson',values:prefix+'regions'};
+    else if(widget.type==='data-table'){
+      widget.binding={rows:prefix+'rows'};
+      widget.columns=widget.columns.map((column,i)=>({...column,key:'c'+i}));
+      widget.title+=' | REST sample';
+    } else if('labels' in widget.binding && 'values' in widget.binding){
+      widget.binding={labels:prefix+'labels0',values:prefix+(key==='allocation'?'multi1':'values1')};
+      if(widget.type==='bar-chart' && key==='district') widget.selection={filterKey:'district'};
+    }
+  }
+  return config;
+}

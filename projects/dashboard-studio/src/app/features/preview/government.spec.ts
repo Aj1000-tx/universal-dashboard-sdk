@@ -1,3 +1,4 @@
+import { connectedTemplate } from './government';
 import { chartMeasures, visualization } from '../questions/visualization';
 import { TestBed } from '@angular/core/testing';
 import { validateDashboardConfig } from 'dashboard-sdk';
@@ -76,4 +77,15 @@ it('renders a district slice in the searchable detail drawer', async () => {
   f.detectChanges();
   expect(dialog.querySelectorAll('tbody tr')).toHaveLength(1);
   expect(dialog.querySelector('tbody').textContent).toContain('North');
+});
+
+it('binds only complete seeded catalogs and preserves an empty clean grid',()=>{
+  for (const index of [0,1,2,3]){
+    const ids=Object.fromEntries([...template(index).widgets.map(w=>w.id),'services','audit','cases']
+      .map((key,i)=>[key,String(i).padStart(32,'0')]));
+    const live=connectedTemplate(index, ids);
+    expect(validateDashboardConfig(live).issues).toEqual([]);
+    expect(live.widgets.every(w=>Object.values(w.binding).every(v=>String(v).startsWith('q')))).toBe(true);
+    expect(connectedTemplate(index,{})).toEqual(template(index));
+  }
 });

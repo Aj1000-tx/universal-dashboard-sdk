@@ -1,5 +1,6 @@
 import { Details } from './features/questions/details';
-import { template, titles } from './features/preview/government';
+import { platformBase } from './backend-status';
+import { connectedTemplate, template, titles } from './features/preview/government';
 import { DashboardLibrary } from './features/dashboards/library';
 import { FiltersComponent } from './features/filters/filters.component';
 import { DynamicOptions } from './features/filters/dynamic-options';
@@ -49,10 +50,24 @@ interface ImportState {
 export class App {
   readonly titles = titles;
   readonly executive = signal(false);
-  start(index:number, gallery:HTMLDialogElement) {
+  readonly loadingTemplate = signal(false);
+  private readonly base = platformBase();
+  async start(index:number, gallery:HTMLDialogElement) {
+    if(this.loadingTemplate()) return;
     if(this.store.dirty() && !confirm('Replace unsaved changes with a fresh dashboard?')) return;
+    let config=template(index);
+    if(index!==3){
+      this.loadingTemplate.set(true);
+      try {
+        const response=await fetch(this.base+'/api/demo/government',{signal:AbortSignal.timeout(3000)});
+        if(response.ok) config=connectedTemplate(index,await response.json());
+      } catch {
+        // An unavailable local demo server leaves the explicitly labelled sample intact.
+      } finally { this.loadingTemplate.set(false); }
+    }
+    if(!gallery.open) return;
     this.onNewDashboard();
-    this.store.applyImportedConfig(template(index));
+    this.store.applyImportedConfig(config);
     this.setActivePanel('canvas');
     this.propertiesOpen.set(false);
     gallery.close();
