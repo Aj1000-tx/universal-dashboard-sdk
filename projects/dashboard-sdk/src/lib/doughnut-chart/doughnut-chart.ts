@@ -1,3 +1,4 @@
+import { ChartFit, sliceColors } from '../chart-fit';
 import {
   AfterViewInit,
   Component,
@@ -24,7 +25,7 @@ const DEFAULT_SLICE_COLORS = ['#2563eb', '#16a34a', '#f59e0b', '#ef4444', '#8b5c
   selector: 'uds-doughnut-chart',
   standalone: true,
   templateUrl: './doughnut-chart.html',
-  styleUrl: './doughnut-chart.css',
+  styleUrls: ['./doughnut-chart.css','../chart-fit.css'],
 })
 export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
   readonly title = input.required<string>();
@@ -52,7 +53,7 @@ export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
       throw new Error('Doughnut chart total must be a finite number.');
     }
 
-    const colors = this.sliceColors();
+    const colors = sliceColors(this.sliceColors(), labels.length);
     const hiddenSlices = this.hiddenSlices();
     const legend: DoughnutChartItem[] = labels.map((label, index) => {
       const value = values[index];
@@ -64,7 +65,7 @@ export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
       return {
         label,
         value,
-        color: colors[index % colors.length] ?? DEFAULT_SLICE_COLORS[index % DEFAULT_SLICE_COLORS.length],
+        color: colors[index],
         visible: !hiddenSlices.has(index),
       };
     });
@@ -79,8 +80,24 @@ export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
 
   private chart?: Chart<'doughnut', number[], string>;
 
+  private readonly fit = new ChartFit(() => {
+    const chart=this.chart;
+    const box=this.chartCanvas.nativeElement.parentElement;
+    if (!chart || !box) return;
+    const legend=chart.options?.plugins?.legend;
+    // Use the keyboard-accessible HTML list when the canvas cannot fit a single legend row.
+    const fits = box.clientHeight >= 185 && this.labels().reduce((n,l)=>n+36+l.length*8,0) < box.clientWidth-32;
+    box.classList.toggle('native-legend',fits);
+    if (legend && legend.display!==fits) {
+      legend.display=fits;
+      chart.update('none');
+    }
+    chart.resize?.();
+  }, () => this.chart?.update('none'));
+
   ngAfterViewInit(): void {
     this.createChart();
+    this.fit.mount(this.chartCanvas.nativeElement);
   }
 
   ngOnChanges(): void {
@@ -88,6 +105,7 @@ export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.fit.destroy();
     this.chart?.destroy();
     this.chart = undefined;
   }
@@ -138,11 +156,16 @@ export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
           if (hits.length) this.selectionChange.emit(this.labels()[hits[0].index]);
         },
         responsive: true,
+        radius: '82%',
+        cutout: '58%',
+        layout: { padding: 4 },
         maintainAspectRatio: false,
         color: theme.text,
         borderColor: theme.border,
         plugins: {
-          legend: { display: false, labels: { color: theme.text } },
+          legend: { display: true, position: 'bottom',
+            onClick: (_,item) => { if (item.index!=null) this.toggleSlice(item.index); },
+            labels: { boxWidth:12, padding:10, font:{size:11}, color: theme.text } },
           tooltip: {
             enabled: true,
             backgroundColor: theme.tooltipBackground,
@@ -190,6 +213,7 @@ export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
     dataset.borderColor = this.getChartTheme().surface;
     this.applyChartTheme();
     this.chart.update();
+    this.fit.schedule();
   }
 
   private getChartTheme() {

@@ -10,6 +10,17 @@ describe('StudioEditorStore (Checkpoint 2)', () => {
     store = TestBed.inject(StudioEditorStore);
   });
 
+  it('normalizes legacy colors before history and export', () => {
+    store.applyImportedConfig({...store.config(), widgets:[{
+      id:'bar', type:'bar-chart', title:'Bars', binding:{labels:'l',values:'v'}, barColors:'#123456, #abcdef'
+    }]});
+    expect(store.updateWidgetColors('bar', {barColors:['#123456','#ff0000','#00ff00']})).toBe(true);
+    store.undo();
+    expect(store.config().widgets[0]).toMatchObject({barColors:['#123456','#abcdef']});
+    store.redo();
+    expect(JSON.parse(JSON.stringify(store.config())).widgets[0].barColors).toEqual(['#123456','#ff0000','#00ff00']);
+  });
+
   it('creates a default v1 dashboard config', () => {
     expect(store.config().schemaVersion).toBe(1);
     expect(store.config().title).toBe('Untitled dashboard');
@@ -368,4 +379,24 @@ describe('StudioEditorStore visual edits (Checkpoint 3B-1)', () => {
     expect(store.canUndo()).toBe(false);
     expect(store.dirty()).toBe(false);
   });
+});
+
+it('ranks one saved question without changing a sibling, and preserves layout through selection',()=>{
+  const store=TestBed.inject(StudioEditorStore);
+  const prefix='q'+'a'.repeat(32);
+  const layout={column:1,row:1,rowSpan:3,columnSpan:4};
+  store.applyImportedConfig({title:'Rank',widgets:['one','two'].map(id=>({id,title:id,type:'bar-chart',
+    binding:{labels:prefix+'.labels0',values:prefix+'.values1'},layout}))});
+  const before=JSON.stringify(store.config());
+  store.selectWidget('two');
+  store.selectWidget('one');
+  expect(JSON.stringify(store.config())).toBe(before);
+  expect(store.setRanking({limit:5,sortDirection:'desc'})).toBe(true);
+  expect(store.widgets()[1].limit).toBeUndefined();
+  expect(store.widgets()[0].binding).not.toEqual(store.widgets()[1].binding);
+  expect(store.selectedWidget()?.layout).toEqual(layout);
+  expect(validateDashboardConfig(JSON.parse(JSON.stringify(store.config()))).valid).toBe(true);
+  expect(store.setRanking({limit:201})).toBe(false);
+  store.undo();
+  expect(JSON.stringify(store.config())).toBe(before);
 });

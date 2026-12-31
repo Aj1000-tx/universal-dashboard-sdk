@@ -1,3 +1,4 @@
+import { ChartFit, sliceColors } from '../chart-fit';
 import { Component, ElementRef, input, output, viewChild, effect } from '@angular/core';
 import Chart, { type ChartDataset } from 'chart.js/auto';
 import type { DashboardWidget } from '../dashboard-config/dashboard-config';
@@ -17,6 +18,7 @@ export function datasets(widget: DashboardWidget, measures: Measure[]): ChartDat
     (widget.type === 'line-chart' || widget.type === 'area-chart'
       ? (widget.seriesColors ?? widget.lineColor)
       : undefined);
+  const circular = widget.type === 'pie-chart' || widget.type === 'doughnut-chart';
   return measures.map(({ label, values, color }, i) => {
     const stroke =
       (typeof override === 'string' ? override : override?.[i % override.length]) ??
@@ -29,9 +31,11 @@ export function datasets(widget: DashboardWidget, measures: Measure[]): ChartDat
       borderColor: stroke,
       borderWidth: 2,
       borderRadius: 5,
-      backgroundColor: area
-        ? (widget.fillColor ?? (/^#[a-f0-9]{6}$/i.test(stroke) ? stroke + '33' : stroke))
-        : stroke,
+      backgroundColor: circular
+        ? sliceColors(widget.sliceColors ?? palette, values.length)
+        : area
+          ? (widget.fillColor ?? (/^#[a-f0-9]{6}$/i.test(stroke) ? stroke + '33' : stroke))
+          : stroke,
       fill: area,
       tension: 0.25,
     };
@@ -40,9 +44,11 @@ export function datasets(widget: DashboardWidget, measures: Measure[]): ChartDat
 
 @Component({
   selector: 'uds-series',
+  styleUrl: '../chart-fit.css',
   styles:
     'section{padding:var(--uds-widget-padding,14px);background:var(--uds-dashboard-surface);border:var(--uds-widget-borderWidth,1px) solid var(--uds-dashboard-border);border-radius:var(--uds-widget-borderRadius,8px);box-shadow:var(--uds-widget-shadow,none)} div{position:relative;height:240px;flex:1;min-height:100px}',
-  template: '<section><strong>{{widget().title}}</strong><div><canvas #canvas></canvas></div></section>',
+  template:
+    '<section><strong>{{widget().title}}</strong><div class="chart-frame"><canvas #canvas></canvas></div></section>',
 })
 export class SeriesChart {
   readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -65,6 +71,14 @@ export class SeriesChart {
                 : 'bar',
         data: { labels, datasets: datasets(w, this.measures()) },
         options: {
+          responsive: true,
+          ...(w.type === 'pie-chart' || w.type === 'doughnut-chart'
+            ? { radius: '82%', cutout: w.type === 'pie-chart' ? 0 : '58%' }
+            : {}),
+          layout: { padding: 4 },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10, font: { size: 11 } } },
+          },
           maintainAspectRatio: false,
           indexAxis: w.type === 'horizontal-bar-chart' ? 'y' : 'x',
           onClick: (_, hits) => {
@@ -72,7 +86,12 @@ export class SeriesChart {
           },
         },
       });
-      cleanup(() => chart.destroy());
+      const fit = new ChartFit(() => chart.resize(), () => chart.update('none'));
+      fit.mount(this.canvas().nativeElement);
+      cleanup(() => {
+        fit.destroy();
+        chart.destroy();
+      });
     });
   }
 }

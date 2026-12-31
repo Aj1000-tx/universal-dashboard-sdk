@@ -1,6 +1,6 @@
 <figure class="horizontal-bar-chart">
   <figcaption class="horizontal-bar-chart__title">{{ title() }}</figcaption>
-  <div class="horizontal-bar-chart__canvas-wrap">
+  <div class="chart-frame horizontal-bar-chart__canvas-wrap">
     <canvas
       #chartCanvas
       [class.horizontal-bar-chart__canvas--empty]="!hasData()"

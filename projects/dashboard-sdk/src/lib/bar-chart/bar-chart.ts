@@ -1,3 +1,4 @@
+import { ChartFit } from '../chart-fit';
 import {
   AfterViewInit,
   Component,
@@ -24,7 +25,7 @@ interface BarChartItem {
   selector: 'uds-bar-chart',
   standalone: true,
   templateUrl: './bar-chart.html',
-  styleUrl: './bar-chart.css',
+  styleUrls: ['./bar-chart.css','../chart-fit.css'],
 })
 export class BarChart implements AfterViewInit, OnChanges, OnDestroy {
   readonly title = input.required<string>();
@@ -71,8 +72,11 @@ export class BarChart implements AfterViewInit, OnChanges, OnDestroy {
     return { bars };
   });
 
+  private readonly fit = new ChartFit(() => this.chart?.resize?.(), () => this.chart?.update('none'));
+
   ngAfterViewInit(): void {
     this.createChart();
+    this.fit.mount(this.chartCanvas.nativeElement);
   }
 
   ngOnChanges(): void {
@@ -80,6 +84,7 @@ export class BarChart implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.fit.destroy();
     this.chart?.destroy();
     this.chart = undefined;
   }
@@ -180,6 +185,7 @@ export class BarChart implements AfterViewInit, OnChanges, OnDestroy {
     dataset.borderWidth = this.getBorderWidths();
     this.applyChartTheme();
     this.chart.update();
+    this.fit.schedule();
   }
 
   private getBorderWidths(): number[] {

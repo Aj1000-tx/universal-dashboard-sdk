@@ -1,9 +1,10 @@
+import { normalizeChartPalette } from '../dashboard-config/dashboard-config.validation';
 import { SeriesChart, type Measure, palette } from './series';
 import {
   DASHBOARD_SIZE_LIMITS, WIDGET_SIZE_LIMITS, WIDGET_SHADOWS,
   isPixelSize, isWidgetColor, type DashboardWidgetStyle,
 } from '../dashboard-config/dashboard-config';
-import { isPlatformBrowser } from '@angular/common';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import {
   AfterViewInit,
   Component,
@@ -15,7 +16,7 @@ import {
   inject,
   input,
   output,
-  signal,
+  signal, TemplateRef,
 } from '@angular/core';
 import type {
   DashboardAreaChartWidget,
@@ -195,7 +196,7 @@ export interface DashboardRendererSelection {
 @Component({
   selector: 'uds-dashboard-renderer',
   standalone: true,
-  imports: [SeriesChart,
+  imports: [NgTemplateOutlet, SeriesChart,
     DashboardFilters,
     StatisticCard,
     DataTable,
@@ -221,6 +222,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
   readonly filterValuesChange = output<DashboardFilterValues>();
   readonly drill = output<{ widget: DashboardWidget; label?: string }>();
   readonly measures = input<Record<string, Measure[]>>({});
+  readonly widgetActions = input<TemplateRef<{ $implicit: string }> | null>(null);
   readonly widgetMessages = input<Record<string, string>>({});
   readonly sources = input<Record<string, string>>({});
   source(widget: DashboardWidget) {
@@ -245,7 +247,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
       surface: theme?.colors?.surface ?? (dark ? '#1e293b' : '#ffffff'),
       text: theme?.colors?.text ?? (dark ? '#f8fafc' : '#0f172a'),
       mutedText: theme?.colors?.mutedText ?? (dark ? '#cbd5e1' : '#64748b'),
-      border: theme?.colors?.border ?? (dark ? '#334155' : '#e2e8f0'),
+      border: theme?.colors?.border ?? (dark ? '#334155' : '#E8EDF3'),
       primary: theme?.colors?.primary ?? (dark ? '#60a5fa' : '#2563eb'),
       error: theme?.colors?.error ?? (dark ? '#fca5a5' : '#991b1b'),
     };
@@ -260,7 +262,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
   private resizeObserver?: ResizeObserver;
 
   readonly visibleWidgets = computed(() =>
-    this.config().widgets.filter((widget) => widget.visible !== false),
+    this.config().widgets.filter((widget) => widget.visible !== false).map(normalizeChartPalette),
   );
   readonly renderedWidgets = computed(() =>
     this.visibleWidgets().map((widget) => this.resolveWidget(widget)),
@@ -359,7 +361,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
   }
 
   gridGap(): string {
-    return this.config().layout?.gap ?? '1rem';
+    return this.config().layout?.gap ?? '20px';
   }
 
   gridColumn(rendered: RenderedWidget): string | null {
@@ -626,7 +628,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
         return { kind: 'error', widget, message: data.message };
       }
 
-      const lineColor = widget.lineColor ?? defaultChartColor;
+      const lineColor = widget.seriesColors?.[0] ?? widget.lineColor ?? defaultChartColor;
       if (!this.isColor(lineColor)) {
         return { kind: 'error', widget, message: 'Line chart color must be a non-empty string.' };
       }
@@ -640,7 +642,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
         return { kind: 'error', widget, message: data.message };
       }
 
-      const lineColor = widget.lineColor ?? defaultChartColor;
+      const lineColor = widget.seriesColors?.[0] ?? widget.lineColor ?? defaultChartColor;
       const fillColor = widget.fillColor ?? defaultAreaFillColor;
       if (!this.isColor(lineColor) || !this.isColor(fillColor)) {
         return {

@@ -1,16 +1,16 @@
 <section class="dashboard-filters" aria-label="Dashboard filters">
   <div class="dashboard-filters__controls">
     @for (filter of filters(); track filter.key) {
-      <label class="dashboard-filters__field">
+      <div role="group" [attr.aria-label]="filter.label" class="dashboard-filters__field" [class.applied]="isActive(filter.key)">
         <span>{{ filter.label }}{{ filter.required ? ' *' : '' }}</span>
         @switch (filter.type) {
           @case ('dropdown') {
-            <select
+            <select [attr.aria-label]="filter.label"
               #dropdown [required]="!!filter.required"
               [value]="dropdownValue(filter.key)"
               (change)="setDropdownValue(filter.key, dropdown.value)"
             >
-              <option value="">{{ filter.placeholder ?? 'Select an option' }}</option>
+              <option value="">{{ filter.placeholder ?? 'All' }}</option>
               @for (option of filter.options; track option.value) {
                 <option [selected]="option.value === dropdownValue(filter.key)" [value]="option.value">{{ option.label }}</option>
               }
@@ -36,14 +36,18 @@
             </span>
           }
           @default {
-            <input #scalar [type]="filter.type" [required]="!!filter.required"
+            <input [attr.aria-label]="filter.label" #scalar [type]="filter.type" [required]="!!filter.required"
               [value]="dropdownValue(filter.key)" (change)="setDropdownValue(filter.key, scalar.value)" />
           }
         }
-      </label>
+        @if(isActive(filter.key)){
+          <button type="button" class="remove" [attr.aria-label]="'Clear '+filter.label" (click)="clearOne(filter.key)">&times;</button>
+        }
+      </div>
     }
   </div>
 
   <button type="button" class="dashboard-filters__clear" (click)="clear()">Clear</button>
-  <button type="button" class="dashboard-filters__clear" (click)="reset()">Reset</button>
+  <span class="active-count" aria-live="polite">{{ activeCount() }} active</span>
+  <button type="button" class="dashboard-filters__clear" (click)="reset()">Reset filters</button>
 </section>

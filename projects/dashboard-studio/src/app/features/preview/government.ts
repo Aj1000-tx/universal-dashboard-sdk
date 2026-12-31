@@ -9,10 +9,10 @@ import { DEFAULT_PREVIEW_DATA } from './default-preview-data';
 const base = {
   backgroundColor: '#FFFFFF',
   textColor: '#0F172A',
-  borderColor: '#CBD5E1',
+  borderColor: '#E8EDF3',
   borderWidth: 1,
-  borderRadius: 8,
-  padding: 14,
+  borderRadius: 12,
+  padding: 24,
   titleFontSize: 15,
 };
 export const presets: Record<string, DashboardWidgetStyle> = {
@@ -174,7 +174,7 @@ export function template(index: number): DashboardConfig {
     schemaVersion: 1,
     title: titles[index],
     widgets,
-    layout: { columns: 12, rowHeight: 68, gap: '12px' },
+    layout: { columns: 12, rowHeight: 68, gap: '20px' },
     ...(index === 3
       ? {}
       : {

@@ -1,3 +1,4 @@
+import { ChartFit } from '../chart-fit';
 import {
   AfterViewInit,
   Component,
@@ -25,7 +26,7 @@ const DEFAULT_COLORS = ['#1d4ed8', '#059669', '#d97706', '#be123c', '#6d28d9'];
   selector: 'uds-treemap',
   standalone: true,
   templateUrl: './treemap.html',
-  styleUrl: './treemap.css',
+  styleUrls: ['./treemap.css', '../chart-fit.css'],
 })
 export class Treemap implements AfterViewInit, OnChanges, OnDestroy {
   readonly title = input.required<string>();
@@ -101,8 +102,11 @@ export class Treemap implements AfterViewInit, OnChanges, OnDestroy {
 
   private chart?: Chart<'treemap', TreemapItem[], string>;
 
+  private readonly fit = new ChartFit(() => this.chart?.resize?.(), () => this.chart?.update('none'));
+
   ngAfterViewInit(): void {
     this.createChart();
+    this.fit.mount(this.chartCanvas.nativeElement);
   }
 
   ngOnChanges(): void {
@@ -110,6 +114,7 @@ export class Treemap implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.fit.destroy();
     this.chart?.destroy();
     this.chart = undefined;
   }
@@ -156,6 +161,7 @@ export class Treemap implements AfterViewInit, OnChanges, OnDestroy {
     this.chart.data.datasets = [this.createDataset()];
     this.applyChartTheme();
     this.chart.update();
+    this.fit.schedule();
   }
 
   private createDataset(): ChartConfiguration<

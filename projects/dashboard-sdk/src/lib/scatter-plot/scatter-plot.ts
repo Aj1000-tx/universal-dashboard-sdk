@@ -1,3 +1,4 @@
+import { ChartFit } from '../chart-fit';
 import {
   AfterViewInit,
   Component,
@@ -26,7 +27,7 @@ export interface ScatterPlotDataset {
   selector: 'uds-scatter-plot',
   standalone: true,
   templateUrl: './scatter-plot.html',
-  styleUrl: './scatter-plot.css',
+  styleUrls: ['./scatter-plot.css', '../chart-fit.css'],
 })
 export class ScatterPlot implements AfterViewInit, OnChanges, OnDestroy {
   readonly title = input.required<string>();
@@ -63,8 +64,11 @@ export class ScatterPlot implements AfterViewInit, OnChanges, OnDestroy {
 
   private chart?: Chart<'scatter'>;
 
+  private readonly fit = new ChartFit(() => this.chart?.resize?.(), () => this.chart?.update('none'));
+
   ngAfterViewInit(): void {
     this.createChart();
+    this.fit.mount(this.chartCanvas.nativeElement);
   }
 
   ngOnChanges(): void {
@@ -72,6 +76,7 @@ export class ScatterPlot implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.fit.destroy();
     this.chart?.destroy();
     this.chart = undefined;
   }
@@ -167,6 +172,7 @@ export class ScatterPlot implements AfterViewInit, OnChanges, OnDestroy {
 
     this.applyChartTheme();
     this.chart.update();
+    this.fit.schedule();
   }
 
   private getChartTheme() {

@@ -6,6 +6,37 @@
     @for (field of fields(); track field.key) {
       <div class="color-row">
         <span class="field-label">{{ field.label }}</span>
+        @if (field.list && field.key !== 'colors') {
+          <div class="palettes">
+            @for (preset of palettes; track preset.name) {
+              <button type="button" (click)="applyPalette(field, preset.colors)">
+                <span>@for (color of preset.colors; track color) {<i [style.background-color]="color"></i>}</span>
+                {{ preset.name }}
+              </button>
+            }
+          </div>
+          <div class="swatches">
+            @for (color of paletteColors(); track $index; let i = $index) {
+              <div class="pill">
+                <label>
+                  <input type="color" [value]="hex(color)" [style.background-color]="color"
+                    (change)="changeColor(field, i, $any($event.target).value)">
+                  <span>{{ hint(field,i) }}<code>{{ color }}</code></span>
+                </label>
+                <button type="button" [disabled]="$first" [attr.aria-label]="'Move color '+(i+1)+' up'"
+                  (click)="moveColor(field,i,-1)">&uarr;</button>
+                <button type="button" [disabled]="$last" [attr.aria-label]="'Move color '+(i+1)+' down'"
+                  (click)="moveColor(field,i,1)">&darr;</button>
+                <button type="button" [disabled]="$count === 1" [attr.aria-label]="'Remove color '+(i+1)"
+                  (click)="removeColor(field,i)">&times;</button>
+              </div>
+            }
+          </div>
+          <div class="color-inputs">
+            <button class="add-color" type="button" (click)="addColor(field)">+ Add color</button>
+            <button type="button" class="text-btn" (click)="onClear(field)">Reset palette</button>
+          </div>
+        } @else {
         <div class="color-inputs">
           <input
             type="color"
@@ -31,6 +62,7 @@
             (click)="onClear(field)"
           >Clear</button>
         </div>
+        }
       </div>
     }
     @if (error(); as message) {

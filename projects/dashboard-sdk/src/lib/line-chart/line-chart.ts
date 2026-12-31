@@ -1,3 +1,4 @@
+import { ChartFit } from '../chart-fit';
 import {
   AfterViewInit,
   Component,
@@ -14,7 +15,7 @@ import Chart from 'chart.js/auto';
   selector: 'uds-line-chart',
   standalone: true,
   templateUrl: './line-chart.html',
-  styleUrl: './line-chart.css',
+  styleUrls: ['./line-chart.css','../chart-fit.css'],
 })
 export class LineChart implements AfterViewInit, OnChanges, OnDestroy {
   readonly title = input.required<string>();
@@ -40,8 +41,11 @@ export class LineChart implements AfterViewInit, OnChanges, OnDestroy {
 
   private chart?: Chart<'line', number[], string>;
 
+  private readonly fit = new ChartFit(() => this.chart?.resize?.(), () => this.chart?.update('none'));
+
   ngAfterViewInit(): void {
     this.createChart();
+    this.fit.mount(this.chartCanvas.nativeElement);
   }
 
   ngOnChanges(): void {
@@ -49,6 +53,7 @@ export class LineChart implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.fit.destroy();
     this.chart?.destroy();
     this.chart = undefined;
   }
@@ -143,6 +148,7 @@ export class LineChart implements AfterViewInit, OnChanges, OnDestroy {
     dataset.pointBorderColor = this.getChartTheme().surface;
     this.applyChartTheme();
     this.chart.update();
+    this.fit.schedule();
   }
 
   private getChartTheme() {

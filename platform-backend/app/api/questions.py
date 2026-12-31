@@ -80,7 +80,16 @@ def question_routes(settings: Settings, sources: Sources):
     def refresh(key: str, request: Refresh):
         query = definition(key)
         # Never mutate the stored model. SQLAlchemy adds one WHERE predicate per filter (AND).
-        combined = query.model_copy(update={"filters": [*query.filters, *request.filters]})
+        sort = query.sort
+        if request.sortDirection:
+            outputs = list(query.group_by or query.columns)
+            outputs.extend(f"{a.function}_{a.column}" if a.column else "count" for a in query.aggregates)
+            column = sort[0].column if sort else outputs[-1]
+            if query.aggregates and column in query.group_by:
+                column = outputs[-1]
+            sort = [Sort(column=column, direction=request.sortDirection), *sort[1:]]
+        combined = query.model_copy(update={"filters": [*query.filters, *request.filters],
+                                            "limit": request.limit or query.limit, "sort": sort})
         result = execute(combined, request.confirm_post, parameters=request.parameters)
         with sources.transaction() as db:
             name = db.execute("SELECT name FROM saved_questions WHERE id=?", (key,)).fetchone()[0]

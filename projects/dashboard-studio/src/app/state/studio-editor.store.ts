@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
-  dashboardDefaults, validateDashboardConfig,
+  dashboardDefaults, validateDashboardConfig, normalizeChartPalette,
   DASHBOARD_CONFIG_SCHEMA_VERSION,
   DASHBOARD_SIZE_LIMITS, isPixelSize, type DashboardWidgetStyle,
   type DashboardBreakpoint,
@@ -423,13 +423,14 @@ export class StudioEditorStore {
 
   loadDashboard(record: DashboardRecord): void {
     const config = cloneConfig(record.config);
+    config.widgets = config.widgets.map(normalizeChartPalette);
     this.config.set(config);
     this.past.set([]);
     this.future.set([]);
     this.selectedWidgetId.set(config.widgets[0]?.id ?? null);
     this.previewFilterValues.set(dashboardDefaults(config.filters ?? []));
     this.previewBreakpoint.set('auto');
-    this.markSaved(record);
+    this.markSaved({ ...record, config });
     this.loadRevision.update(n => n + 1);
   }
   readonly previewFilterValues = signal<DashboardFilterValues>({});
@@ -488,6 +489,7 @@ export class StudioEditorStore {
   applyImportedConfig(config: DashboardConfig): void {
     // Import is an explicit user action: record one undo step and clear redo.
     const next: DashboardConfig = { ...cloneConfig(config), schemaVersion: DASHBOARD_CONFIG_SCHEMA_VERSION };
+    next.widgets = next.widgets.map(normalizeChartPalette);
     this.commit(() => next, next.widgets[0]?.id ?? null);
     this.previewFilterValues.set(dashboardDefaults(next.filters ?? []));
   }
@@ -755,6 +757,26 @@ export class StudioEditorStore {
       else delete next.layout;
       return next;
     }, this.selectedWidgetId());
+  }
+
+  setRanking(change:Pick<DashboardWidget,'limit'|'sortDirection'>):boolean {
+    const id=this.selectedWidgetId();
+    const n=change.limit;
+    if (!id || (n!==undefined && n!==1000 && (!Number.isInteger(n)||n<1||n>200)))return false;
+    return this.commitIfChanged(current=>({...current, widgets:current.widgets.map(widget=>{
+      if(widget.id!==id)return widget;
+      const next={...widget,...change};
+      if(next.limit===undefined)delete next.limit;
+      if(next.sortDirection===undefined)delete next.sortDirection;
+      if(next.limit===widget.limit && next.sortDirection===widget.sortDirection)return widget;
+      // A shared question may be displayed in two widgets with different rankings.
+      const suffix=crypto.randomUUID().replaceAll('-','');
+      next.binding={...widget.binding};
+      for(const [key,path] of Object.entries(widget.binding)){
+        if(typeof path==='string')Reflect.set(next.binding,key,path.replace(/^q([a-f0-9]{32})(?:_[a-f0-9]{32})?\./,'q$1_'+suffix+'.'));
+      }
+      return next as DashboardWidget;
+    })}),id);
   }
 
   setWidgetStyle(style: DashboardWidgetStyle): boolean {

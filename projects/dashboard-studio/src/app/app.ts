@@ -8,7 +8,7 @@ import { QuestionsComponent } from './features/questions/questions.component';
 import { LiveQuestions } from './features/questions/live-questions';
 import { SourcesComponent } from './features/sources/sources.component';
 import { BackendStatus } from './backend-status';
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, signal, viewChild } from '@angular/core';
 import {
   migrateDashboardConfig,
   validateDashboardConfig,
@@ -41,6 +41,10 @@ interface ImportState {
 
 @Component({
   selector: 'studio-editor',
+  host: {
+    '(document:keydown.escape)': 'dismiss($event)',
+    '(document:pointerdown)': 'outside($event)'
+  },
   standalone: true,
   providers: [LiveQuestions, DynamicOptions],
   imports: [Details, DashboardLibrary, FiltersComponent, QuestionsComponent, SourcesComponent, BackendStatus, PalettePanelComponent, CanvasPanelComponent, InspectorPanelComponent, DiagnosticsPanelComponent],
@@ -48,6 +52,13 @@ interface ImportState {
   styleUrl: './app.css',
 })
 export class App {
+  readonly categories=computed(()=>{
+    const w=this.store.selectedWidget();
+    if(!w || (w.type!=='pie-chart' && w.type!=='doughnut-chart'))return [];
+    const data=w.binding.labels.split('.').reduce<unknown>((o,k)=>
+      o && typeof o==='object' && Object.hasOwn(o,k)?Reflect.get(o,k):undefined,this.live.data());
+    return Array.isArray(data)?data.map(String):[];
+  });
   readonly titles = titles;
   readonly executive = signal(false);
   readonly loadingTemplate = signal(false);
@@ -72,7 +83,29 @@ export class App {
     this.propertiesOpen.set(false);
     gallery.close();
   }
-  readonly paletteOpen = signal(true);
+  readonly paletteOpen = signal(false);
+  private readonly inspector = viewChild(InspectorPanelComponent);
+  inspectWidget(id:string,tab:number) {
+    this.store.selectWidget(id);
+    this.inspector()?.tab.set(tab);
+    this.paletteOpen.set(false);
+    this.setActivePanel('inspector');
+    document.querySelector('.studio-inspector')?.scrollTo?.(0,0);
+  }
+  dismiss(event:Event) {
+    if ((event.target as Element)?.closest?.('dialog')) return;
+    this.paletteOpen.set(false);
+    this.propertiesOpen.set(false);
+    document.querySelector('.more-tools')?.removeAttribute('open');
+    this.activePanel.set('canvas');
+  }
+  outside(event:Event) {
+    const element=event.target as Element;
+    if (!element.closest?.('.more-tools')) document.querySelector('.more-tools')?.removeAttribute('open');
+    if (!element.closest?.('.studio-palette,#add-widget')) this.paletteOpen.set(false);
+    if (!element.closest?.('.studio-inspector,.panel-switch,.card-tools,.frame,.widget-card,dialog,.studio-toolbar-actions'))
+      this.propertiesOpen.set(false);
+  }
   readonly propertiesOpen = signal(false);
   readonly sourcesOpen = signal(false);
   readonly activePanel = signal<StudioPanel>('canvas');
@@ -109,6 +142,7 @@ export class App {
   onAddWidget(type: DashboardWidgetType): void {
     this.inspectorError.set(null);
     this.store.addWidget(type);
+    this.paletteOpen.set(false);
     this.activePanel.set('canvas');
   }
 

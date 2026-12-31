@@ -3,6 +3,7 @@
  */
 
 export * from './lib/dashboard-sdk';
+export { sliceColors as dashboardSliceColors } from './lib/chart-fit';
 export * from './lib/dashboard-config/dashboard-config';
 export * from './lib/dashboard-config/dashboard-config.validation';
 export type {
