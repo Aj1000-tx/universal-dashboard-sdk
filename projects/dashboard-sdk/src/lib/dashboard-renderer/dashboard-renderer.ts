@@ -1,3 +1,4 @@
+import { normalizeChartPalette } from '../dashboard-config/dashboard-config.validation';
 import { SeriesChart, type Measure, palette } from './series';
 import {
   DASHBOARD_SIZE_LIMITS, WIDGET_SIZE_LIMITS, WIDGET_SHADOWS,
@@ -261,7 +262,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
   private resizeObserver?: ResizeObserver;
 
   readonly visibleWidgets = computed(() =>
-    this.config().widgets.filter((widget) => widget.visible !== false),
+    this.config().widgets.filter((widget) => widget.visible !== false).map(normalizeChartPalette),
   );
   readonly renderedWidgets = computed(() =>
     this.visibleWidgets().map((widget) => this.resolveWidget(widget)),
@@ -627,7 +628,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
         return { kind: 'error', widget, message: data.message };
       }
 
-      const lineColor = widget.lineColor ?? defaultChartColor;
+      const lineColor = widget.seriesColors?.[0] ?? widget.lineColor ?? defaultChartColor;
       if (!this.isColor(lineColor)) {
         return { kind: 'error', widget, message: 'Line chart color must be a non-empty string.' };
       }
@@ -641,7 +642,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
         return { kind: 'error', widget, message: data.message };
       }
 
-      const lineColor = widget.lineColor ?? defaultChartColor;
+      const lineColor = widget.seriesColors?.[0] ?? widget.lineColor ?? defaultChartColor;
       const fillColor = widget.fillColor ?? defaultAreaFillColor;
       if (!this.isColor(lineColor) || !this.isColor(fillColor)) {
         return {
