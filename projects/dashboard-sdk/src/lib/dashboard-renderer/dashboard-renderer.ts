@@ -221,6 +221,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
   readonly filterValuesChange = output<DashboardFilterValues>();
   readonly drill = output<{ widget: DashboardWidget; label?: string }>();
   readonly measures = input<Record<string, Measure[]>>({});
+  readonly widgetMessages = input<Record<string, string>>({});
   readonly sources = input<Record<string, string>>({});
   source(widget: DashboardWidget) {
     const path = String(Object.values(widget.binding ?? {})[0] ?? widget.id);

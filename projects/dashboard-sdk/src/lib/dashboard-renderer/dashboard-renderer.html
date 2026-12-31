@@ -180,12 +180,19 @@
               />
             }
             @case ('error') {
+              @if (widgetMessages()[rendered.widget.id]; as message) {
+                <div role="status" class="dashboard-renderer__empty">
+                  <strong>{{ widgetTitle(rendered.widget) }}</strong>
+                  <p>{{ message }}</p>
+                </div>
+              } @else {
               <div class="dashboard-renderer__error" role="alert">
                 <h2 class="dashboard-renderer__widget-title">
                   {{ widgetTitle(rendered.widget) }}
                 </h2>
                 <p>{{ rendered.message }}</p>
               </div>
+              }
             }
             @case ('unsupported') {
               <div
