@@ -55,6 +55,16 @@ export class CanvasPanelComponent {
   readonly reloadOptions = output<void>();
   readonly optionMessages = computed(() => Object.entries(this.optionStates()));
   readonly liveStates = input<Record<string, LiveState>>({});
+  readonly widgetMessages = computed(() => {
+    const messages: Record<string, string> = Object.create(null);
+    for (const widget of this.widgets()) {
+      const id = questionId(widget);
+      if (!id) continue;
+      const state = this.liveStates()[id];
+      if (!state?.data || !state.result?.rows.length) messages[widget.id] = state?.message || 'Loading records...';
+    }
+    return messages;
+  });
   readonly refreshQuestion = output<string>();
   readonly questionId = questionId;
   readonly widgets = input.required<readonly DashboardWidget[]>();
