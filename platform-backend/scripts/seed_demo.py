@@ -18,6 +18,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 import demo_postgres as pg
+from scripts import government
 from app.api.dashboards import encode, now
 from app.core.config import Settings
 from app.main import create_app
@@ -88,6 +89,8 @@ def build():
 def seed(settings, storage, sources, reset=False):
     MetadataStore(settings.db).initialize()
     config, queries = build()
+    if "government" in sources and "feed" in sources:
+        queries.update(government.questions(uid))
     payload = encode(storage, config)
     stamp = now()
     with storage.transaction() as db:
@@ -120,7 +123,7 @@ def sales():
 
 def main():
     pg.PORT = 55441
-    pg.DATA = DATA / "executive-pg"
+    pg.DATA = DATA / "executive-gov-v1"
     parser = argparse.ArgumentParser()
     parser.add_argument("--reset", action="store_true", help="Restore only the reserved presentation dashboard")
     parser.add_argument("--seed-only", action="store_true")
@@ -134,17 +137,17 @@ def main():
     folder = DATA / ("rehearsal-" + str(int(run))) if run else DATA
     settings = Settings(port=PORT, db=folder / "executive.sqlite3", origins=(BASE,),
                         database_targets=(f"127.0.0.1:{pg.PORT}",),
-                        api_targets=("GET " + BASE + "/demo/sales",))
+                        api_targets=("GET " + BASE + "/demo/government", "GET " + BASE + "/demo/sales",))
     app = create_app(settings)
 
     @app.get("/demo/sales")
     def feed():
         return sales()
 
-    password_file = DATA / "executive-reader.key"
+    password_file = DATA / "executive-gov-v1.key"
     if not pg.DATA.exists():
         password_file.write_text(secrets.token_urlsafe(32), encoding="ascii")
-        pg.setup(password_file.read_text(encoding="ascii"))
+        pg.setup(password_file.read_text(encoding="ascii"), government=True)
     else:
         pg.control("start")
     try:
@@ -155,7 +158,20 @@ def main():
             "rest": Source(name="Regional sales | REST", kind="rest", url=BASE + "/demo/sales"),
 
         }
+        sources["government"] = sources["postgres"].model_copy(update={"name": "Executive services"})
+        sources["feed"] = Source(name="District snapshot", kind="rest", url=BASE + "/demo/government")
+        app.state.sources.government_demo_id = uid("government")
+        snapshot_rows = government.records(sources["government"])
         seed(settings, app.state.sources, sources, args.reset)
+
+        @app.get("/demo/government")
+        def government_feed():
+            return snapshot_rows
+
+        @app.get("/api/demo/government")
+        def government_catalog():
+            return {key.removeprefix("gov-"): uid(key) for key in government.questions(uid)}
+
         print("Studio", BASE + "/?edit=" + uid("dashboard"), flush=True)
         print("Viewer", BASE + "/view/" + uid("dashboard"), flush=True)
         if args.seed_only:
