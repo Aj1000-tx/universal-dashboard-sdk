@@ -127,7 +127,7 @@ preserves these fields without materializing defaults. Unknown keys inside
 | widgets[].style | borderWidth | 0 to 24 |
 | widgets[].style | fontSize, titleFontSize | 8 to 96 |
 | widgets[].style | shadow | none, small, medium, large |
-| widgets[].style | backgroundColor, textColor, borderColor | 3, 4, 6 or 8 hex digits prefixed with #, or a lowercase name below |
+| widgets[].style | backgroundColor, textColor, accentColor (top stripe), borderColor | 3, 4, 6 or 8 hex digits prefixed with #, or a lowercase name below |
 
 Allowed names are transparent, black, white, red, green, blue, gray, orange,
 purple, navy and teal. No functions, URLs, CSS declarations or variable references
@@ -177,3 +177,7 @@ its mappings creates one undo step. Preview selections are transient.
   is enabled. POST always requires separate confirmation and cannot supply options.
 - The embedded renderer emits filter changes. Hosts outside Studio must supply
   resolved options and refreshed data. Dashboard filters are not access controls.
+
+### Multiple measures
+
+For line and area widgets, optional `seriesColors` cycles across measures supplied through the renderer's `measures` input by widget ID. A single `lineColor` applies to all measures when the palette is absent. Bars and slices cycle their existing color arrays. Runtime measures, badge text and drill records stay outside the configuration. Studio binds all numeric measures with a `multiN` values path, where N is the primary numeric column. The ordinary values vector remains available as the single-series fallback.

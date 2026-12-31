@@ -70,6 +70,7 @@ export interface WidgetLayoutPatch {
 
 export interface WidgetColorPatch {
   readonly barColors?: string | string[] | null;
+  readonly seriesColors?: string[] | null;
   readonly lineColor?: string | null;
   readonly fillColor?: string | null;
   readonly sliceColors?: string[] | null;
@@ -198,6 +199,19 @@ function validLayoutPatchValue(value: number | null | undefined): boolean {
 }
 
 function applyWidgetColors(widget: DashboardWidget, patch: WidgetColorPatch): DashboardWidget | null {
+  if (widget.type === 'line-chart' || widget.type === 'area-chart') {
+    if (patch.seriesColors !== undefined) {
+      const next = {...widget};
+      if (patch.seriesColors === null) delete next.seriesColors;
+      else if (validColorArray(patch.seriesColors)) next.seriesColors = patch.seriesColors;
+      else return null;
+      return next;
+    }
+    if (patch.lineColor !== undefined) {
+      widget = {...widget};
+      delete widget.seriesColors;
+    }
+  }
   switch (widget.type) {
     case 'bar-chart':
     case 'horizontal-bar-chart': {

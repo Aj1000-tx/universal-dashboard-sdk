@@ -338,6 +338,7 @@
       "properties": {
         "backgroundColor": {"type": "string", "pattern": "^(?:#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|transparent|black|white|red|green|blue|gray|orange|purple|navy|teal)$"},
         "textColor": {"type": "string", "pattern": "^(?:#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|transparent|black|white|red|green|blue|gray|orange|purple|navy|teal)$"},
+        "accentColor": {"type": "string", "pattern": "^(?:#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|transparent|black|white|red|green|blue|gray|orange|purple|navy|teal)$"},
         "borderColor": {"type": "string", "pattern": "^(?:#[0-9a-fA-F]{3,4}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8}|transparent|black|white|red|green|blue|gray|orange|purple|navy|teal)$"},
         "borderWidth": {"type": "integer", "minimum": 0, "maximum": 24},
         "borderRadius": {"type": "integer", "minimum": 0, "maximum": 128},
@@ -450,6 +451,7 @@
               "properties": {
                 "type": { "const": "area-chart" },
                 "title": { "$ref": "#/$defs/nonEmptyString" },
+                "seriesColors": { "$ref": "#/$defs/colorArray" },
                 "lineColor": { "$ref": "#/$defs/color" },
                 "fillColor": { "$ref": "#/$defs/color" },
                 "binding": { "$ref": "#/$defs/categoryValueBinding" }
@@ -467,6 +469,7 @@
               "properties": {
                 "type": { "const": "line-chart" },
                 "title": { "$ref": "#/$defs/nonEmptyString" },
+                "seriesColors": { "$ref": "#/$defs/colorArray" },
                 "lineColor": { "$ref": "#/$defs/color" },
                 "binding": { "$ref": "#/$defs/categoryValueBinding" }
               }

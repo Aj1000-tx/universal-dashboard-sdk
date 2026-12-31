@@ -116,6 +116,9 @@
               @for (c of data.columns; track c.name; let i = $index) { <option [ngValue]="i">{{ c.name }}</option> }
             </select></label>
           }
+          @if(type!=='statistic-card' && numericIndexes.length>1){
+            <label><input type="checkbox" [(ngModel)]="multi" (ngModelChange)="render()"> Show all compatible numeric series</label>
+          }
           <label>Numeric value<select [(ngModel)]="value" (ngModelChange)="render()">
             @for (i of numericIndexes; track i) { <option [ngValue]="i">{{ data.columns[i].name }}</option> }
           </select></label>
@@ -124,7 +127,7 @@
         <button id="add-result" class="primary" [disabled]="!preview" (click)="save(true)">Add to Dashboard</button>
       </fieldset>
       <p>Adding saves the question, including filter values, on this platform. Only widget bindings are exported.</p>
-      @if (preview) { <uds-dashboard-renderer [config]="preview" [data]="previewData" /> }
+      @if (preview) { <uds-dashboard-renderer [sources]="{preview:(data.connection || 'Question preview') + ' / ' + (data.dataset || title)}" [measures]="measures" [config]="preview" [data]="previewData" /> }
       @else { <p role="alert">Choose a table, a single numeric result for a card, or distinct category and numeric fields for a chart. Pie and doughnut require non-negative values with a positive total.</p> }
     }
   </section>

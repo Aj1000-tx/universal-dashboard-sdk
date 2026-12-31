@@ -154,3 +154,9 @@
   padding-top: 8px;
 }
 :host ::ng-deep .sized .data-table { padding-block: var(--uds-widget-padding, 12px); }
+
+.dashboard-renderer__widget { font-variant-numeric:tabular-nums }
+.dashboard-renderer__widget > button.source-pill { flex:none; display:block; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; border:0; color:var(--uds-dashboard-muted-text); background:transparent; text-align:left; font:11px/19px system-ui; padding:0 6px; cursor:help }
+.source-pill::before { content:"\25CF"; color:#0d9488; margin-right:5px }
+.source-pill:hover { text-decoration:underline }
+uds-statistic-card { cursor:pointer }

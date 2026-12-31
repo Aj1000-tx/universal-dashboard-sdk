@@ -145,6 +145,10 @@ def test_public_get_parameters(tmp_path, monkeypatch):
         assert not calls
         assert client.post(url, json={"parameters": {"district": "A"}}).status_code == 200
         assert calls == [{"public_params": {"district": "A"}}]
+        details = client.post(url[:-4] + "/details", json={
+            "filters": [{"column": "name", "op": "eq", "value": "B"}]})
+        assert details.status_code == 200
+        assert details.json()["rows"] and all(row == {"name": "B"} for row in details.json()["rows"])
         options = client.post("/api/questions/options", json={
             "kind": "rest", "id": source["id"], "field": "name", "path": "data"})
         assert options.json()["options"] == ["A", "B", "C"]

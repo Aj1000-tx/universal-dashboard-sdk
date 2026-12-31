@@ -6,7 +6,7 @@ import {
   OnDestroy,
   ViewChild,
   computed,
-  input,
+  input, output,
   signal,
 } from '@angular/core';
 import Chart from 'chart.js/auto';
@@ -30,6 +30,7 @@ export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
   readonly title = input.required<string>();
   readonly labels = input.required<string[]>();
   readonly values = input.required<number[]>();
+  readonly selectionChange = output<string>();
   readonly sliceColors = input<string[]>(DEFAULT_SLICE_COLORS);
   readonly hiddenSlices = signal<Set<number>>(new Set());
 
@@ -63,7 +64,7 @@ export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
       return {
         label,
         value,
-        color: colors[index] ?? DEFAULT_SLICE_COLORS[index % DEFAULT_SLICE_COLORS.length],
+        color: colors[index % colors.length] ?? DEFAULT_SLICE_COLORS[index % DEFAULT_SLICE_COLORS.length],
         visible: !hiddenSlices.has(index),
       };
     });
@@ -133,6 +134,9 @@ export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
         ],
       },
       options: {
+        onClick: (_, hits) => {
+          if (hits.length) this.selectionChange.emit(this.labels()[hits[0].index]);
+        },
         responsive: true,
         maintainAspectRatio: false,
         color: theme.text,

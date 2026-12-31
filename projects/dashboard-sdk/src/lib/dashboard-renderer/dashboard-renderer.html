@@ -54,9 +54,14 @@
           [style.grid-column]="gridColumn(rendered)"
           [style.grid-row]="gridRow(rendered)"
         >
+          @if ('labels' in rendered && 'values' in rendered && measures()[rendered.widget.id]?.length) {
+            <uds-series [labels]="rendered.labels" [widget]="rendered.widget"
+              [measures]="measures()[rendered.widget.id]" (pick)="multiPick(rendered,$event)" />
+          } @else {
           @switch (rendered.kind) {
             @case ('statistic-card') {
-              <uds-statistic-card
+              <uds-statistic-card role="button" tabindex="0" (keydown.enter)="drill.emit({widget:rendered.widget})"
+                (click)="drill.emit({widget:rendered.widget})"
                 [title]="rendered.widget.title"
                 [value]="rendered.value"
                 [subtitle]="rendered.widget.subtitle"
@@ -119,7 +124,7 @@
                 [title]="rendered.widget.title"
                 [labels]="rendered.labels"
                 [values]="rendered.values"
-                [sliceColors]="rendered.sliceColors"
+                (selectionChange)="drill.emit({widget:rendered.widget,label:$event})" [sliceColors]="rendered.sliceColors"
               />
             }
             @case ('doughnut-chart') {
@@ -127,7 +132,7 @@
                 [title]="rendered.widget.title"
                 [labels]="rendered.labels"
                 [values]="rendered.values"
-                [sliceColors]="rendered.sliceColors"
+                (selectionChange)="drill.emit({widget:rendered.widget,label:$event})" [sliceColors]="rendered.sliceColors"
               />
             }
             @case ('scatter-plot') {
@@ -197,6 +202,9 @@
               </div>
             }
           }
+          }
+          <button type="button" class="source-pill" [title]="'Inspect Source: ' + source(rendered.widget)"
+            (click)="drill.emit({widget:rendered.widget})">{{ source(rendered.widget) }}</button>
         </article>
       }
     }

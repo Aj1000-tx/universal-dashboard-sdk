@@ -46,6 +46,11 @@ const PREVIEW_BREAKPOINT_OPTIONS: readonly PreviewBreakpointOption[] = [
   styleUrl: './canvas-panel.component.css',
 })
 export class CanvasPanelComponent {
+  readonly sources = input<Record<string,string>>({});
+  readonly measures = input<Record<string,{label:string;values:number[]}[]>>({});
+  readonly drill = output<{widget:DashboardWidget;label?:string}>();
+  readonly executive = input(false);
+
   readonly optionStates = input<Record<string, OptionState>>({});
   readonly reloadOptions = output<void>();
   readonly optionMessages = computed(() => Object.entries(this.optionStates()));
@@ -111,12 +116,15 @@ export class CanvasPanelComponent {
     return grid?.occupied.map(item => ({ ...item, ...bounds(grid, item.placement) })) ?? [];
   });
   readonly hint = signal('');
-  readonly ghost = signal<(ReturnType<typeof bounds> & { valid: boolean }) | null>(null);
+  readonly ghost = signal<(ReturnType<typeof bounds> & { valid: boolean; size: string }) | null>(null);
   private gesture?: Gesture;
   private scrollFrame = 0;
   paletteType: DashboardWidgetType | null = null;
 
   constructor() {
+    afterRenderEffect(()=>{
+      if(this.executive() && this.editing()) this.toggleEditing();
+    });
     afterRenderEffect(cleanup => {
       this.config();
       this.previewBreakpoint();
@@ -207,7 +215,7 @@ export class CanvasPanelComponent {
     this.previewTiles.clear();
   }
 
-  private draw(grid: Surface, id: string, p: Placement, moving: boolean) {
+  private draw(grid: Surface, id: string, p: Placement, moving: boolean, dx: number, dy: number) {
     const placements = arrange(grid, id, p, moving);
     placements.push({ id, placement: p });
     const elements = Array.from(grid.element.querySelectorAll<HTMLElement>(':scope > [data-widget-id]'));
@@ -218,6 +226,18 @@ export class CanvasPanelComponent {
       const start = bounds(grid, from);
       const end = bounds(grid, item.placement);
       if (!this.previewTiles.has(tile)) this.previewTiles.set(tile, tile.style.cssText);
+      if (item.id === id) {
+        const clamp = (n: number, target: number) => Math.abs(n - target) < 4 ? target : n;
+        if (moving) {
+          end.left = clamp(start.left + dx, end.left);
+          end.top = clamp(start.top + dy, end.top);
+        } else {
+          if (this.gesture?.action !== 'height') end.width = Math.max(48, clamp(start.width + dx, end.width));
+          if (this.gesture?.action !== 'width') end.height = Math.max(48, clamp(start.height + dy, end.height));
+        }
+        tile.style.opacity = '.78';
+        tile.style.willChange = 'transform';
+      } else tile.style.transition = 'transform 140ms ease-out';
       tile.style.transform = `translate(${end.left - start.left}px, ${end.top - start.top}px)`;
       tile.style.width = end.width + 'px';
       tile.style.height = end.height + 'px';
@@ -269,9 +289,9 @@ export class CanvasPanelComponent {
     const valid = this.feedback(event, drag.grid, p, drag.id);
     if (!finish) {
       this.scrollWhileDragging(event);
-      if (valid && !same) {
+      if (valid) {
         this.moving.set(drag.id);
-        this.draw(drag.grid, drag.id, p, drag.action === 'move');
+        this.draw(drag.grid, drag.id, p, drag.action === 'move', dx, dy);
       } else {
         this.restoreTiles();
         this.moving.set(null);
@@ -322,7 +342,7 @@ export class CanvasPanelComponent {
     const valid = fits(grid, p) && (inside || (!!id && event.clientX >= rect.left - 48 &&
       event.clientX <= rect.right + 48 && event.clientY >= rect.top - 48 &&
       event.clientY <= rect.top + grid.rows[grid.rows.length - 1].end));
-    this.ghost.set(fits(grid, p) ? { ...bounds(grid, p), valid } : null);
+    this.ghost.set(fits(grid, p) ? { ...bounds(grid, p), valid, size: p.columnSpan + " x " + p.rowSpan } : null);
     this.hint.set(valid ? `Column ${p.column}, row ${p.row} | ${p.columnSpan} x ${p.rowSpan}` :
       'Outside the grid');
     return valid;
