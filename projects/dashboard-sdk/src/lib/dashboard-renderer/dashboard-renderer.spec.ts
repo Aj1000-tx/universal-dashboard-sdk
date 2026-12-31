@@ -1,3 +1,4 @@
+import { migrateDashboardConfig } from '../dashboard-config/dashboard-config.validation';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, vi } from 'vitest';
@@ -727,6 +728,26 @@ describe('DashboardRenderer', () => {
     );
     expect(placeholder?.getAttribute('data-widget-type')).toBe('future-chart');
     expect(placeholder?.textContent).toContain('not supported by this renderer yet');
+  });
+
+  it('renders legacy chart palettes and migrates them without splitting CSS functions', () => {
+    const binding = { labels: 'report.labels', values: 'report.values' };
+    const legacy = { ...config, widgets: [
+      { type: 'bar-chart', id: 'b', title: 'Bars', binding, barColors: ' #112233, , #445566 ' },
+      { type: 'pie-chart', id: 'p', title: 'Pie', binding, sliceColors: 'rgb(1, 2, 3), #445566' },
+      { type: 'line-chart', id: 'l', title: 'Line', binding, seriesColors: '#abcdef, #123456' }
+    ] };
+    fixture.componentRef.setInput('config', legacy);
+    fixture.componentRef.setInput('data', { report: { labels: ['A','B'], values: [1,2] } });
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.directive(BarChart)).componentInstance.barColors()).toEqual(['#112233','#445566']);
+    expect(fixture.debugElement.query(By.directive(PieChart)).componentInstance.sliceColors()).toEqual(['rgb(1, 2, 3)','#445566']);
+    expect(fixture.debugElement.query(By.directive(LineChart)).componentInstance.lineColor()).toBe('#abcdef');
+    const migrated = migrateDashboardConfig(legacy);
+    expect(migrated.config?.widgets).toMatchObject([
+      {barColors:['#112233','#445566']}, {sliceColors:['rgb(1, 2, 3)','#445566']}, {seriesColors:['#abcdef','#123456']}
+    ]);
+    expect(legacy.widgets[0].barColors).toBe(' #112233, , #445566 ');
   });
 
   it('renders all six charts with bound data, configured colors, and responsive placement', () => {

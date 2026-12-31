@@ -4,7 +4,7 @@ import {
   DASHBOARD_CONFIG_EXTENSION_MAX_DEPTH,
   DASHBOARD_CONFIG_EXTENSION_MAX_SERIALIZED_BYTES,
   DASHBOARD_CONFIG_SCHEMA_VERSION,
-  type DashboardConfig,
+  type DashboardConfig, type DashboardWidget,
 } from './dashboard-config';
 
 export { DASHBOARD_CONFIG_EXTENSION_MAX_DEPTH, DASHBOARD_CONFIG_EXTENSION_MAX_SERIALIZED_BYTES };
@@ -1525,6 +1525,39 @@ function resultOf(issues: readonly DashboardConfigValidationIssue[]): DashboardC
   return { valid: issues.every((issue) => issue.severity !== 'error'), issues };
 }
 
+// Legacy lists use commas between colors, but rgb()/hsl() also contain commas.
+function readPalette(widget: unknown, changed?: (key: string) => void): unknown {
+  if (!isPlainRecord(widget)) return widget;
+  let key: string;
+  switch (widget['type']) {
+    case 'bar-chart': case 'horizontal-bar-chart': key = 'barColors'; break;
+    case 'line-chart': case 'area-chart': key = 'seriesColors'; break;
+    case 'pie-chart': case 'doughnut-chart': key = 'sliceColors'; break;
+    default: return widget;
+  }
+  const raw = widget[key];
+  if (typeof raw !== 'string') return widget;
+  const values: string[] = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i <= raw.length; i++) {
+    if (raw[i] === '(') depth++;
+    if (raw[i] === ')') depth--;
+    if (i === raw.length || (raw[i] === ',' && !depth)) {
+      const value = raw.slice(start, i).trim();
+      if (value) values.push(value);
+      start = i + 1;
+    }
+  }
+  if (!values.length && !raw.includes(',')) return widget;
+  if (key === 'barColors' && values.length === 1 && values[0] === raw.trim()) return widget;
+  changed?.(key);
+  return { ...widget, [key]: values };
+}
+
+export function normalizeChartPalette(widget: DashboardWidget): DashboardWidget {
+  return readPalette(widget) as DashboardWidget;
+}
+
 /** Read-only validation of an untrusted DashboardConfig against the v1 contract. */
 export function validateDashboardConfig(input: unknown): DashboardConfigValidationResult {
   const issues: DashboardConfigValidationIssue[] = [];
@@ -1617,6 +1650,12 @@ export function migrateDashboardConfig(
   options?: DashboardConfigMigrationOptions,
 ): DashboardConfigMigrationResult {
   const appliedPolicy: DashboardConfigUnknownPropertyPolicy = options?.unknownProperties ?? 'diagnose';
+  const changedPaths: string[] = [];
+  if (isPlainRecord(input) && Array.isArray(input['widgets'])) {
+    const widgets = input['widgets'].map((widget, index) =>
+      readPalette(widget, key => changedPaths.push('/widgets/' + index + '/' + key)));
+    if (changedPaths.length) input = { ...input, widgets };
+  }
   const initialIssues: DashboardConfigValidationIssue[] = [];
   const unknownRoot: UnknownProperty[] = [];
   const unknownWidgets = new Map<number, UnknownProperty[]>();
@@ -1647,7 +1686,6 @@ export function migrateDashboardConfig(
   }
 
   const candidate = cloneJsonValue(input) as Record<string, unknown>;
-  const changedPaths: string[] = [];
   const policyIssues: DashboardConfigValidationIssue[] = [];
   let needsStamp = false;
 

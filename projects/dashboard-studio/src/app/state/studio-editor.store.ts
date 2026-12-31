@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
-  dashboardDefaults, validateDashboardConfig,
+  dashboardDefaults, validateDashboardConfig, normalizeChartPalette,
   DASHBOARD_CONFIG_SCHEMA_VERSION,
   DASHBOARD_SIZE_LIMITS, isPixelSize, type DashboardWidgetStyle,
   type DashboardBreakpoint,
@@ -423,13 +423,14 @@ export class StudioEditorStore {
 
   loadDashboard(record: DashboardRecord): void {
     const config = cloneConfig(record.config);
+    config.widgets = config.widgets.map(normalizeChartPalette);
     this.config.set(config);
     this.past.set([]);
     this.future.set([]);
     this.selectedWidgetId.set(config.widgets[0]?.id ?? null);
     this.previewFilterValues.set(dashboardDefaults(config.filters ?? []));
     this.previewBreakpoint.set('auto');
-    this.markSaved(record);
+    this.markSaved({ ...record, config });
     this.loadRevision.update(n => n + 1);
   }
   readonly previewFilterValues = signal<DashboardFilterValues>({});
@@ -488,6 +489,7 @@ export class StudioEditorStore {
   applyImportedConfig(config: DashboardConfig): void {
     // Import is an explicit user action: record one undo step and clear redo.
     const next: DashboardConfig = { ...cloneConfig(config), schemaVersion: DASHBOARD_CONFIG_SCHEMA_VERSION };
+    next.widgets = next.widgets.map(normalizeChartPalette);
     this.commit(() => next, next.widgets[0]?.id ?? null);
     this.previewFilterValues.set(dashboardDefaults(next.filters ?? []));
   }

@@ -72,7 +72,7 @@ export class BarChart implements AfterViewInit, OnChanges, OnDestroy {
     return { bars };
   });
 
-  private readonly fit = new ChartFit(() => this.chart?.resize?.());
+  private readonly fit = new ChartFit(() => this.chart?.resize?.(), () => this.chart?.update('none'));
 
   ngAfterViewInit(): void {
     this.createChart();

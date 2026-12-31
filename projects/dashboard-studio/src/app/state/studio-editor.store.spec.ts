@@ -10,6 +10,17 @@ describe('StudioEditorStore (Checkpoint 2)', () => {
     store = TestBed.inject(StudioEditorStore);
   });
 
+  it('normalizes legacy colors before history and export', () => {
+    store.applyImportedConfig({...store.config(), widgets:[{
+      id:'bar', type:'bar-chart', title:'Bars', binding:{labels:'l',values:'v'}, barColors:'#123456, #abcdef'
+    }]});
+    expect(store.updateWidgetColors('bar', {barColors:['#123456','#ff0000','#00ff00']})).toBe(true);
+    store.undo();
+    expect(store.config().widgets[0]).toMatchObject({barColors:['#123456','#abcdef']});
+    store.redo();
+    expect(JSON.parse(JSON.stringify(store.config())).widgets[0].barColors).toEqual(['#123456','#ff0000','#00ff00']);
+  });
+
   it('creates a default v1 dashboard config', () => {
     expect(store.config().schemaVersion).toBe(1);
     expect(store.config().title).toBe('Untitled dashboard');

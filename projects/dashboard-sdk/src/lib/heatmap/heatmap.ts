@@ -102,7 +102,7 @@ export class Heatmap implements AfterViewInit, OnChanges, OnDestroy {
 
   private chart?: Chart<'matrix', HeatmapCell[], string>;
 
-  private readonly fit = new ChartFit(() => this.chart?.resize?.());
+  private readonly fit = new ChartFit(() => this.chart?.resize?.(), () => this.chart?.update('none'));
 
   ngAfterViewInit(): void {
     this.createChart();

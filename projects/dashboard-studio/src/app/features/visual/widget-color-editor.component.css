@@ -89,9 +89,15 @@
   color: #a12a2a;
 }
 
-.palettes{display:flex;gap:6px}
-.palettes button{display:flex;flex:1;min-width:0;padding:4px!important}
-.palettes i{height:20px;flex:1}
-.swatches{max-height:200px;overflow:auto;display:grid;gap:4px;margin-block:8px}
-.swatches label{display:flex;gap:9px;align-items:center;overflow-wrap:anywhere;font-size:13px}
-.swatches input{flex:none;width:32px;height:28px;border:1px solid #cbd5e1;background:white;border-radius:6px}
+.palettes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.palettes button,.pill,.add-color {background:white;border:1px solid #e2e8f0;border-radius:12px;padding:7px;color:#334155;font-size:12px}
+.palettes span {display:flex;border-radius:5px;overflow:hidden;margin-bottom:4px}
+.palettes i {height:12px;flex:1}
+.swatches {display:grid;gap:5px;margin-block:6px}
+.pill,.pill label {display:flex;gap:5px;align-items:center}
+.pill label {flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px;cursor:pointer}
+.pill code {display:block;color:#64748b}
+.pill input {width:32px;height:32px;padding:0;border:none;flex:none;border-radius:10px;cursor:pointer}
+.pill button {border:none;background:transparent;color:#475569;padding:5px;font-size:16px;border-radius:12px}
+.pill button:disabled {opacity:.3}
+.add-color,.palettes button:hover,.pill button:enabled:hover {background:#eff6ff;color:#2563eb;cursor:pointer}
