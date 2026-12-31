@@ -64,7 +64,7 @@ export class ScatterPlot implements AfterViewInit, OnChanges, OnDestroy {
 
   private chart?: Chart<'scatter'>;
 
-  private readonly fit = new ChartFit(() => this.chart?.resize?.());
+  private readonly fit = new ChartFit(() => this.chart?.resize?.(), () => this.chart?.update('none'));
 
   ngAfterViewInit(): void {
     this.createChart();

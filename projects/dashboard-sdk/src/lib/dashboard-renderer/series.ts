@@ -86,7 +86,7 @@ export class SeriesChart {
           },
         },
       });
-      const fit = new ChartFit(() => chart.resize());
+      const fit = new ChartFit(() => chart.resize(), () => chart.update('none'));
       fit.mount(this.canvas().nativeElement);
       cleanup(() => {
         fit.destroy();

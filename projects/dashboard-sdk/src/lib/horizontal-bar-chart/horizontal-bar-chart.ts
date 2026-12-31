@@ -75,7 +75,7 @@ export class HorizontalBarChart implements AfterViewInit, OnChanges, OnDestroy {
 
   readonly hasData = computed(() => this.chartData().bars.length > 0);
 
-  private readonly fit = new ChartFit(() => this.chart?.resize?.());
+  private readonly fit = new ChartFit(() => this.chart?.resize?.(), () => this.chart?.update('none'));
 
   ngAfterViewInit(): void {
     this.createChart();

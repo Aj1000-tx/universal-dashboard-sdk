@@ -132,7 +132,12 @@
   overflow: auto;
 }
 :host ::ng-deep .sized .statistic-card { justify-content: safe center; }
-:host ::ng-deep .sized :is(.chart-frame, .uds-district-map__frame, .data-table__scroll) {
+:host ::ng-deep .sized .chart-frame {
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+}
+:host ::ng-deep .sized :is(.uds-district-map__frame, .data-table__scroll) {
   flex: 1 1 0;
   min-height: 52px;
   height: auto;

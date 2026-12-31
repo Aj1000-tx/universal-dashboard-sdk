@@ -93,7 +93,7 @@ export class DoughnutChart implements AfterViewInit, OnChanges, OnDestroy {
       chart.update('none');
     }
     chart.resize?.();
-  });
+  }, () => this.chart?.update('none'));
 
   ngAfterViewInit(): void {
     this.createChart();
