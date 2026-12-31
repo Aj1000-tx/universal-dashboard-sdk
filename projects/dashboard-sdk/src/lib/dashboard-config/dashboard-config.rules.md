@@ -181,3 +181,10 @@ its mappings creates one undo step. Preview selections are transient.
 ### Multiple measures
 
 For line and area widgets, optional `seriesColors` cycles across measures supplied through the renderer's `measures` input by widget ID. A single `lineColor` applies to all measures when the palette is absent. Bars and slices cycle their existing color arrays. Runtime measures, badge text and drill records stay outside the configuration. Studio binds all numeric measures with a `multiN` values path, where N is the primary numeric column. The ordinary values vector remains available as the single-series fallback.
+
+### Result ranking
+
+Optional widget `limit` accepts integer values 1 through 200 or the explicit All preset (1000, the platform ceiling).
+Optional `sortDirection` accepts asc or desc. Omitted fields preserve the saved question's settings.
+The override ranks by the saved measure, or the last measure when the saved order is by dimension. For plain rows it uses the saved sort column or last projected column.
+Ranking precedes limiting. REST results are always bounded by the upstream sample.

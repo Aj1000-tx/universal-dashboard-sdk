@@ -1,22 +1,5 @@
-.panel-body { padding:10px }
-.palette-items { display:grid; gap:4px }
-.palette-item {
-  display:flex; gap:10px; align-items:center; text-align:left; background:white; border:1px solid transparent;
-  color:#304c66; font:inherit; border-radius:8px; padding:10px 8px; cursor:grab;
-}
-.palette-item::before { content:'+'; display:grid; place-items:center; background:#e8f4f3; color:#13786d; width:23px; height:23px; border-radius:6px }
-.palette-item:hover { background:#eef6fc; border-color:#d2e6f4 }
-
-.palette-item-label {
-  display: block;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: #1f3f61;
-}
-
-.palette-item-desc {
-  display: none;
-  margin-top: 0.15rem;
-  font-size: 0.74rem;
-  color: #66798e;
-}
+.palette-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding-top:6px}
+.palette-item{display:flex;align-items:center;text-align:left;gap:9px;border:0;background:white;color:#334155;padding:9px;border-radius:10px;font:500 13px Inter,'Segoe UI',sans-serif;cursor:grab}
+.palette-item svg{width:19px;height:19px;color:#2563eb;padding:6px;background:#eff6ff;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;border-radius:9px;flex:none}
+.palette-item:hover,.palette-item:focus-visible{background:#eff6ff;color:#1d4ed8}
+.palette-item-desc{display:none}

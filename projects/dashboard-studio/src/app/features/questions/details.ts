@@ -219,7 +219,7 @@ export class Details {
       }
       const state = this.live.states()[id];
       const body = runtimeFilters(w, this.store.config().filters ?? [], this.store.previewFilterValues());
-      if (!state?.result || state.post || !body.filters) throw Error();
+      if (!state?.result || state.post || !('filters' in body)) throw Error();
       if(label !== undefined && w.type==='district-map'){
         body.filters.push({column:'region',op:'eq',value:label});
       }

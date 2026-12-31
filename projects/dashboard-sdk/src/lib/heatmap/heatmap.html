@@ -1,6 +1,6 @@
 <figure class="heatmap">
   <figcaption class="heatmap__title">{{ title() }}</figcaption>
-  <div class="heatmap__canvas-wrap">
+  <div class="chart-frame heatmap__canvas-wrap">
     <canvas
       #chartCanvas
       [class.heatmap__canvas--empty]="!chartData().hasData"

@@ -57,8 +57,7 @@
 }
 
 .widget-card.selected {
-  border-color: #4f8fd6;
-  box-shadow: 0 0 0 2px rgba(79, 143, 214, 0.12);
+  box-shadow: 0 0 0 2px #2563EB, 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
 .widget-card-main {
@@ -112,10 +111,10 @@
   max-width: 16rem;
 }
 
-.preview-section { margin:auto; max-width:1680px }
+.preview-section { margin:auto; max-width:1440px }
 .preview-header {
   position:sticky; top:0; z-index:1200; display:flex; align-items:center; gap:8px;
-  flex-wrap:wrap; padding:12px 0; background:#f3f6fa;
+  flex-wrap:wrap; padding:12px 0; background:#f9fbfc;
 }
 .breakpoint-controls { margin-left:auto }
 
@@ -195,12 +194,12 @@
 .empty-state.drop-ready { border-color: #1659a7; background: #eaf3ff; }
 .edit-info { font-size:12px; color:#235486; padding:0 0 8px; min-height:25px }
 .preview-surface { padding:0; border-radius:12px }
-.reload { position:absolute; top:20px; right:22px; z-index:2 }
+.reload { position:absolute; top:2px; right:0; z-index:2 }
 :host ::ng-deep .dashboard-renderer__header { display:none }
-:host ::ng-deep .dashboard-renderer { gap:14px }
-:host ::ng-deep .dashboard-filters { padding:12px 54px 12px 16px; gap:10px }
+:host ::ng-deep .dashboard-renderer { gap:20px }
+:host ::ng-deep .dashboard-filters { padding:0 40px 0 0; gap:10px }
 :host ::ng-deep .dashboard-filters__field { font-size:12px }
-:host ::ng-deep .dashboard-filters :is(select,input) { min-height:34px; padding:6px 10px }
+:host ::ng-deep .dashboard-filters :is(select,input) { min-height:34px; padding-block:5px }
 
 .grid-space { background: #f6faff; }
 .overlay, .frame, .ghost, .cell { position:absolute; pointer-events:none; box-sizing:border-box }
@@ -208,7 +207,8 @@
 .cell { border:1px dashed #becfdd; border-radius:4px; opacity:0 }
 .dragging .cell { opacity:.38 }
 .frame { border-radius:12px; outline:1px dashed #6094bb80 }
-.frame.chosen, .frame:hover { outline:2px solid #177ed2 }
+.frame:hover:not(.chosen) { outline:2px solid #177ed2 }
+.frame.chosen { outline:none; box-shadow:0 0 0 2px #2563EB, 0 8px 20px rgba(15, 23, 42, 0.08) }
 .dragging .frame { opacity:0 }
 
 .grip {
@@ -222,7 +222,7 @@
 .move { left:0; top:0; width:100%; height:100%; border:0; padding:0; background:transparent; cursor:grab; display:flex; justify-content:flex-end; align-items:flex-start }
 .move span { display:inline-grid; place-items:center; width:24px; height:24px; margin:8px 7px; background:#eaf4ff; color:#135895; font-size:19px; border-radius:6px }
 .move:active { cursor:grabbing }
-.frame:not(.chosen):not(:hover) .grip:not(.move) { opacity:.65 }
+
 .grip:not(.move) { background:#177ed2; box-shadow:0 1px 4px #14355433 }
 .width { top:calc(50% - 14px); right:-5px; height:28px; width:10px; cursor:ew-resize }
 .height { bottom:-5px; left:calc(50% - 14px); width:28px; height:10px; cursor:ns-resize }
@@ -233,3 +233,24 @@
 
 .ghost { background:#0d948826; transition: left .09s, top .09s, width .09s, height .09s }
 .ghost b { position:absolute; right:4px; bottom:4px; color:white; background:#0f294a; font:600 12px system-ui; border-radius:5px; padding:5px 9px }
+
+.panel-body{max-width:1440px;margin:auto;padding:0 24px 40px}
+.empty-state{min-height:260px;align-items:center;border-color:#dbe4ef;border-radius:16px;margin-top:20px;background:radial-gradient(#e8edf3 1px,transparent 1px) 0 0/18px 18px,white}
+.empty-title{font-size:22px;font-weight:600}
+.empty-text{font-size:14px}
+.preview-header{padding:14px 0;gap:10px;background:#f9fbfc}
+.preview-header :is(.action-btn,.breakpoint-btn,.edit-toggle){font-size:13px;font-weight:500;background:transparent;color:#52657d;border:0;border-radius:20px;padding:7px 12px}
+.preview-header :is(button:hover,.active,.edit-toggle){background:#eff6ff;color:#2563eb}
+.preview-header .edit-toggle[aria-pressed=true]{background:#2563eb;color:white}
+.breakpoint-controls{background:#fff;border-radius:24px;padding:3px;border:1px solid #e8edf3}
+.frame .grip:not(.move),.move span,.card-tools{opacity:0;transition:opacity 150ms ease}
+.frame:is(:hover,:focus-within) .grip:not(.move),.frame:is(:hover,:focus-within) .move span,
+.frame:is(:hover,:focus-within) .card-tools,:host ::ng-deep [data-widget-id]:is(:hover,:focus-within) .card-tools{opacity:1}
+.card-tools{position:absolute;right:8px;top:7px;z-index:1050;display:flex;flex-wrap:wrap;max-width:calc(100% - 18px);background:white;border-radius:18px;padding:3px;border:1px solid #e8edf3;box-shadow:0 4px 14px #10204018;pointer-events:auto}
+.card-tools button{font:600 12px Inter,'Segoe UI',sans-serif;cursor:pointer;border:none;border-radius:16px;padding:6px 8px;background:white;color:#40526b}
+.card-tools button:hover{background:#eff6ff;color:#2563eb}
+.card-tools .danger:hover{background:#fff1f2;color:#be123c}
+.move{justify-content:flex-start}
+.dragging .card-tools{pointer-events:none}
+@media(hover:none){.card-tools,.frame .grip:not(.move),.move span{opacity:1}}
+@media(max-width:700px){.panel-body{padding-inline:10px}.breakpoint-controls{margin:0}}

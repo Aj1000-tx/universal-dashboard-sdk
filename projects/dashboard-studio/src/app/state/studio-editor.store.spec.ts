@@ -369,3 +369,23 @@ describe('StudioEditorStore visual edits (Checkpoint 3B-1)', () => {
     expect(store.dirty()).toBe(false);
   });
 });
+
+it('ranks one saved question without changing a sibling, and preserves layout through selection',()=>{
+  const store=TestBed.inject(StudioEditorStore);
+  const prefix='q'+'a'.repeat(32);
+  const layout={column:1,row:1,rowSpan:3,columnSpan:4};
+  store.applyImportedConfig({title:'Rank',widgets:['one','two'].map(id=>({id,title:id,type:'bar-chart',
+    binding:{labels:prefix+'.labels0',values:prefix+'.values1'},layout}))});
+  const before=JSON.stringify(store.config());
+  store.selectWidget('two');
+  store.selectWidget('one');
+  expect(JSON.stringify(store.config())).toBe(before);
+  expect(store.setRanking({limit:5,sortDirection:'desc'})).toBe(true);
+  expect(store.widgets()[1].limit).toBeUndefined();
+  expect(store.widgets()[0].binding).not.toEqual(store.widgets()[1].binding);
+  expect(store.selectedWidget()?.layout).toEqual(layout);
+  expect(validateDashboardConfig(JSON.parse(JSON.stringify(store.config()))).valid).toBe(true);
+  expect(store.setRanking({limit:201})).toBe(false);
+  store.undo();
+  expect(JSON.stringify(store.config())).toBe(before);
+});

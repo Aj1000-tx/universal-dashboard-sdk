@@ -255,7 +255,7 @@ export class FiltersComponent {
       if (JSON.stringify(widget.filterMappings ?? []) === JSON.stringify(mappings)) continue;
       if (mappings.length) widget.filterMappings = mappings;
       else delete widget.filterMappings;
-      const prefix = 'q' + link.id + (mappings.length ? '_' + crypto.randomUUID().replaceAll('-', '') : '');
+      const prefix = 'q' + link.id + (mappings.length || widget.limit || widget.sortDirection ? '_' + crypto.randomUUID().replaceAll('-', '') : '');
       for (const [prop, path] of Object.entries(widget.binding)) {
         if (typeof path === 'string') Reflect.set(widget.binding, prop, path.replace(/^q[a-f0-9_]+\./, prefix + '.'));
       }

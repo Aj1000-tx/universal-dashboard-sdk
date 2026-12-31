@@ -1,6 +1,6 @@
 <figure class="scatter-plot">
   <figcaption class="scatter-plot__title">{{ title() }}</figcaption>
-  <div class="scatter-plot__canvas-wrap">
+  <div class="chart-frame scatter-plot__canvas-wrap">
     <canvas
       #chartCanvas
       [class.scatter-plot__canvas--empty]="!chartData().hasData"

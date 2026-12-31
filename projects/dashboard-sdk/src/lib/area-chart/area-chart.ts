@@ -1,3 +1,4 @@
+import { ChartFit } from '../chart-fit';
 import {
   AfterViewInit,
   Component,
@@ -14,7 +15,7 @@ import Chart from 'chart.js/auto';
   selector: 'uds-area-chart',
   standalone: true,
   templateUrl: './area-chart.html',
-  styleUrl: './area-chart.css',
+  styleUrls: ['./area-chart.css','../chart-fit.css'],
 })
 export class AreaChart implements AfterViewInit, OnChanges, OnDestroy {
   readonly title = input.required<string>();
@@ -41,8 +42,11 @@ export class AreaChart implements AfterViewInit, OnChanges, OnDestroy {
 
   private chart?: Chart<'line', number[], string>;
 
+  private readonly fit = new ChartFit(() => this.chart?.resize?.());
+
   ngAfterViewInit(): void {
     this.createChart();
+    this.fit.mount(this.chartCanvas.nativeElement);
   }
 
   ngOnChanges(): void {
@@ -50,6 +54,7 @@ export class AreaChart implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.fit.destroy();
     this.chart?.destroy();
     this.chart = undefined;
   }
@@ -146,6 +151,7 @@ export class AreaChart implements AfterViewInit, OnChanges, OnDestroy {
     dataset.pointBorderColor = this.getChartTheme().surface;
     this.applyChartTheme();
     this.chart.update();
+    this.fit.schedule();
   }
 
   private getChartTheme() {

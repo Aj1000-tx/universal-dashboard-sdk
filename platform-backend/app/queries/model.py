@@ -63,6 +63,8 @@ class Save(StrictModel):
 
 
 class Refresh(StrictModel):
+    limit: Annotated[int, Field(ge=1, le=200)] | Literal[1000] | None = None
+    sortDirection: Literal["asc", "desc"] | None = None
     confirm_post: bool = False
     filters: list[Filter] = Field(default_factory=list, max_length=20)
     parameters: dict[Name, Annotated[str, Field(min_length=1, max_length=200)]] = Field(

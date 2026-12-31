@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, afterRenderEffect, computed, input, output, signal, viewChild } from '@angular/core';
 import { DashboardRenderer, type DashboardConfig, type DashboardData, type DashboardFilterValues } from 'dashboard-sdk';
 import type { DashboardWidget, DashboardWidgetType } from 'dashboard-sdk';
@@ -41,7 +42,7 @@ const PREVIEW_BREAKPOINT_OPTIONS: readonly PreviewBreakpointOption[] = [
 @Component({
   selector: 'studio-canvas-panel',
   standalone: true,
-  imports: [DashboardRenderer],
+  imports: [DashboardRenderer,NgTemplateOutlet],
   templateUrl: './canvas-panel.component.html',
   styleUrl: './canvas-panel.component.css',
 })
@@ -90,6 +91,22 @@ export class CanvasPanelComponent {
 
   readonly canvasEdit = output<CanvasEdit>();
   readonly inspect = output<void>();
+  readonly editWidget = output<{id:string;tab:number}>();
+  private dragged = false;
+  selectCard(event:MouseEvent) {
+    if(this.executive() || this.editing()) return;
+    const target = event.target as HTMLElement;
+    if(target.closest('button,input,select,a,canvas,[role=button],.leaflet-container,uds-district-map,uds-data-table'))return;
+    const id=target.closest<HTMLElement>('[data-widget-id]')?.dataset['widgetId'];
+    if(id) this.editWidget.emit({id,tab:1});
+  }
+  openGrip(id:string,event:MouseEvent){
+    if(!this.dragged || event.detail===0)this.editWidget.emit({id,tab:1});
+  }
+  inspectRecords(id:string){
+    const widget=this.widgets().find(w=>w.id===id);
+    if(widget)this.drill.emit({widget});
+  }
   readonly layers = signal(false);
   readonly resizeActions = ['width', 'height', 'both'] as const;
   readonly editing = signal(false);
@@ -261,6 +278,7 @@ export class CanvasPanelComponent {
     const grid = this.surface();
     const original = grid?.occupied.find(item => item.id === id)?.placement;
     if (!grid || !original || !event.isPrimary || event.button !== 0 || this.gesture) return;
+    this.dragged=false;
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     this.select.emit(id);
@@ -291,6 +309,7 @@ export class CanvasPanelComponent {
     const rect = drag.grid.element.getBoundingClientRect();
     const dx = event.clientX - rect.left - drag.x;
     const dy = event.clientY - rect.top - drag.y;
+    if(Math.hypot(dx,dy)>4)this.dragged=true;
     const p = snap(drag.grid, drag.original, drag.action, dx, dy);
     if (drag.action !== 'move') {
       p.columnSpan = Math.max(1, p.columnSpan);

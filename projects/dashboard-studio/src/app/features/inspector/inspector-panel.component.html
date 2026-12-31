@@ -9,6 +9,12 @@
     <button (click)="filters.emit()">Configure filters and cross-filtering</button>
   }
   <div [hidden]="tab()!==0">
+  @if(selectedWidget();as selected){
+    @if(questionId(selected)){
+      <studio-result-controls [inspector]="true" [limit]="selected.limit" [direction]="selected.sortDirection" (rankingChange)="setRanking($event)" />
+      <small>Rank grouped results by measure. Plain rows use the saved sort field or last column.</small>
+    }
+  }
   <p>{{source() || 'Select a widget to inspect its source.'}}</p>
   <button (click)="questions.emit()">Browse saved questions</button>
   <section class="section">
@@ -124,7 +130,7 @@
         (layoutChange)="widgetLayoutChange.emit($event)"
       />
 
-      <studio-widget-color-editor
+      <studio-widget-color-editor [categories]="categories()"
         [widget]="selectedWidget()!"
         (colorChange)="widgetColorChange.emit($event)"
       />

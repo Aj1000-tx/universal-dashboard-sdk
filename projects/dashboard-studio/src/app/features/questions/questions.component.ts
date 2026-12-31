@@ -1,3 +1,4 @@
+import { ResultControls, type Ranking } from './result-controls';
 import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,12 +23,12 @@ interface Saved { id: string; name: string; query: Query }
 
 function blank(source_id = ''): Query {
   return { source_id, schema_name: '', table: '', path: '', columns: [], group_by: [],
-    aggregates: [], filters: [], sort: [], limit: 100 };
+    aggregates: [], filters: [], sort: [], limit: 1000 };
 }
 
 @Component({
   selector: 'studio-questions',
-  imports: [FormsModule, DashboardRenderer],
+  imports: [FormsModule, DashboardRenderer, ResultControls],
   templateUrl: './questions.component.html',
   styleUrl: './questions.component.css',
 })
@@ -101,6 +102,7 @@ export class QuestionsComponent {
 
   choose(id: string, saved?: Saved) {
     this.invalidate();
+    this.explicitSort=false;
     this.query = saved ? structuredClone(saved.query) : blank(id);
     this.savedId = saved?.id ?? '';
     this.title = saved?.name ?? '';
@@ -172,6 +174,7 @@ export class QuestionsComponent {
   dataset(key: 'schema_name' | 'table' | 'path', value: string) {
     this.invalidate();
     this.fields = [];
+    this.explicitSort=false;
     const q = blank(this.query.source_id);
     q.schema_name = this.query.schema_name;
     q[key] = value;
@@ -199,6 +202,30 @@ export class QuestionsComponent {
       if (!q.aggregates.length) { q.columns = q.group_by; q.group_by = []; }
     }
     this.invalidate();
+  }
+
+  private explicitSort = false;
+  chooseSort(column: string) {
+    this.explicitSort = true;
+    this.query.sort = column ? [{column,direction:this.query.sort[0]?.direction ?? 'asc'}] : [];
+    this.changeRanking({});
+  }
+
+  changeRanking(change: Ranking) {
+    const q=this.query;
+    if(change.limit!==undefined) q.limit=change.limit;
+    const rank = change.limit!==undefined && change.limit<=200 && !this.explicitSort &&
+      (!q.sort.length || (this.grouped && q.group_by.includes(q.sort[0].column)));
+    if('sortDirection' in change || rank) {
+      const current=q.sort[0]?.column;
+      const column=current && (this.explicitSort || !this.grouped || !q.group_by.includes(current))
+        ? current : this.outputs.at(-1);
+      const direction=rank?'desc':change.sortDirection;
+      q.sort=column && direction ? [{column,direction}] : [];
+    }
+    const preview=!!this.result && this.source?.method!=='POST';
+    this.invalidate();
+    if(preview) this.run();
   }
 
   run() {
@@ -229,6 +256,12 @@ export class QuestionsComponent {
     if (!result) return;
     const insert = (id: string) => {
       const widget = visualization(result, id, this.type, this.title, this.label, this.value, this.multi);
+      if (widget) {
+        if(this.query.limit<=200 || this.query.limit===1000) widget.limit=this.query.limit;
+        const direction=this.query.sort[0]?.direction;
+        if((direction==='asc'||direction==='desc') &&
+            !this.query.group_by.includes(this.query.sort[0].column)) widget.sortDirection=direction;
+      }
       if (add && widget) this.add.emit({ widget, result, post: this.source?.method === 'POST' });
     };
     if (this.savedId) return insert(this.savedId);
