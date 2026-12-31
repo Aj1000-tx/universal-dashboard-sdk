@@ -1,5 +1,5 @@
 import { Component, computed, input, output, signal } from '@angular/core';
-import type { DashboardWidget } from 'dashboard-sdk';
+import { dashboardSliceColors, type DashboardWidget } from 'dashboard-sdk';
 import type { WidgetColorPatch } from '../../state/studio-editor.store';
 
 type ColorFieldKey = 'seriesColors' | 'barColors' | 'lineColor' | 'fillColor' | 'sliceColors' | 'colors' | 'noDataColor';
@@ -19,6 +19,24 @@ const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
   styleUrl: './widget-color-editor.component.css',
 })
 export class WidgetColorEditorComponent {
+  readonly categories = input<string[]>([]);
+  readonly palettes = [
+    ['#1e3a8a','#0d9488','#d97706','#15803d','#4f46e5','#64748b'],
+    ['#4338ca','#0891b2','#f43f5e','#84cc16','#f59e0b','#a855f7'],
+    ['#164e63','#0284c7','#14b8a6','#6366f1','#be185d','#ea580c']
+  ];
+  readonly swatches = computed(() => {
+    const w=this.widget();
+    const colors='sliceColors' in w ? w.sliceColors ?? [] : [];
+    const labels=this.categories();
+    return dashboardSliceColors(colors, labels.length || colors.length || 6).map((color,i)=>({
+      label:labels[i]??'Slice '+(i+1), color,
+    }));
+  });
+  setSlice(index:number,value:string){
+    const sliceColors=this.swatches().map((s,i)=>index===i?value:s.color);
+    this.colorChange.emit({sliceColors});
+  }
   readonly widget = input.required<DashboardWidget>();
   readonly colorChange = output<WidgetColorPatch>();
 

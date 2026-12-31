@@ -1,15 +1,24 @@
+<ng-template #actions let-id>
+  <div class="card-tools" role="group" aria-label="Widget actions">
+    <button type="button" title="Edit Widget" (click)="editWidget.emit({id,tab:1})">Edit</button>
+    <button type="button" [title]="sources()[id] || 'Data and source'" (click)="editWidget.emit({id,tab:0})">Data</button>
+    <button type="button" (click)="inspectRecords(id)">Drill</button>
+    <button type="button" (click)="duplicate.emit(id)">Duplicate</button>
+    <button type="button" class="danger" (click)="remove.emit(id)">Remove</button>
+  </div>
+</ng-template>
 <div class="panel-body">
   @if (widgets().length === 0) {
     <div class="empty-state" [class.drop-ready]="paletteType"
       (dragover)="emptyDrop($event, false)" (drop)="emptyDrop($event, true)">
       <p class="empty-title">No widgets yet</p>
-      <p class="empty-text">Click a palette item or drop it here to start at column 1, row 1.</p>
+      <p class="empty-text">Choose Add Widget or start with a template.</p>
     </div>
   } @else {
     <div [hidden]="!layers()">
       <div class="widget-list" aria-label="Dashboard widgets">
       @for (widget of widgets(); track trackById($index, widget); let i = $index) {
-        <article class="widget-card" [class.selected]="isSelected(widget.id)" (click)="select.emit(widget.id)">
+        <article class="widget-card" [class.selected]="isSelected(widget.id)" (click)="editWidget.emit({id:widget.id,tab:1})">
           <div class="widget-card-main">
             <div class="widget-card-title-row">
               <span class="widget-type">{{ widget.type }}</span>
@@ -69,7 +78,7 @@
     </div>
     @if (editing()) {
       <div class="edit-info" role="status">
-        {{ hint() || 'Drag any widget to move it. Drag a blue handle to resize. Double-click for properties. Esc cancels.' }}
+        {{ hint() || 'Drag any widget to move it. Drag a blue handle to resize. Click for properties. Esc cancels.' }}
       </div>
     }
     <div
@@ -77,7 +86,7 @@
       [class.constrained]="previewWidth() !== null"
       [style.max-width.px]="previewWidth()"
     >
-      <div #stage class="stage" (pointermove)="pointer($event, false)" (pointerup)="pointer($event, true)"
+      <div #stage class="stage" (click)="selectCard($event)" (pointermove)="pointer($event, false)" (pointerup)="pointer($event, true)"
         (pointercancel)="cancel()" (lostpointercapture)="cancel()" (window:keydown.escape)="cancel()"
         (window:blur)="cancel()" (dragover)="palette($event, false)" (drop)="palette($event, true)">
       @if (optionMessages().length) {
@@ -86,7 +95,7 @@
           @if (pair[1].message) { <span role="status">{{ pair[0] }} &middot; {{ pair[1].message }}</span> }
         }
       }
-      <uds-dashboard-renderer [widgetMessages]="widgetMessages()" [sources]="sources()" [measures]="measures()" (drill)="drill.emit($event)"
+      <uds-dashboard-renderer [widgetActions]="executive() || editing() ? null : actions" [widgetMessages]="widgetMessages()" [sources]="sources()" [measures]="measures()" (drill)="drill.emit($event)"
         [config]="previewConfig()"
         [data]="previewData()"
         [filterValues]="filterValues()"
@@ -105,8 +114,9 @@
             <div class="frame" [attr.data-tile]="box.id" [class.chosen]="isSelected(box.id)"
               [style.left.px]="box.left" [style.top.px]="box.top"
               [style.width.px]="box.width" [style.height.px]="box.height">
+              <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{$implicit:box.id}" />
               <button type="button" class="grip move" (pointerdown)="begin($event, box.id, 'move')"
-                (dblclick)="inspect.emit()" (click)="select.emit(box.id)" [attr.aria-label]="'Select or move ' + box.id" title="Drag to move. Double-click for properties."><span aria-hidden="true">&#10303;</span></button>
+                (click)="openGrip(box.id,$event)" [attr.aria-label]="'Select or move ' + box.id" title="Drag to move. Click for properties."><span aria-hidden="true">&#10303;</span></button>
                 @for (action of resizeActions; track action) {
                   <span [class]="'grip ' + action" [title]="'Resize ' + action"
                     (pointerdown)="begin($event, box.id, action)"></span>

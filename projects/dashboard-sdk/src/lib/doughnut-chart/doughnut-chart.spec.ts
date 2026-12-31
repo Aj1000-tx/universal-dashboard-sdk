@@ -89,7 +89,7 @@ describe('DoughnutChart', () => {
     expect(chart.data.datasets[0].data).toEqual([25, 75, 0]);
     expect(chart.data.datasets[0].backgroundColor).toEqual(['#dc2626', '#16a34a', '#2563eb']);
     expect(chart.options?.responsive).toBe(true);
-    expect(chart.options?.plugins?.legend?.display).toBe(false);
+    expect(chart.options?.plugins?.legend).toMatchObject({display:true,position:'bottom',labels:{boxWidth:12,padding:10}});
   });
 
   it('uses inherited dashboard colors for the chart legend and tooltip', () => {

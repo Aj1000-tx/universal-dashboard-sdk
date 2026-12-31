@@ -1,7 +1,7 @@
 <figure class="pie-chart">
   <figcaption class="pie-chart__title">{{ title() }}</figcaption>
   <div class="pie-chart__content">
-    <div class="pie-chart__canvas-wrap">
+    <div class="chart-frame pie-chart__canvas-wrap">
       <canvas
         #chartCanvas
         [class.pie-chart__canvas--empty]="!hasData()"

@@ -1,3 +1,4 @@
+import { ChartFit } from '../chart-fit';
 import {
   AfterViewInit,
   Component,
@@ -21,7 +22,7 @@ export interface RadarChartDataset {
   selector: 'uds-radar-chart',
   standalone: true,
   templateUrl: './radar-chart.html',
-  styleUrl: './radar-chart.css',
+  styleUrls: ['./radar-chart.css', '../chart-fit.css'],
 })
 export class RadarChart implements AfterViewInit, OnChanges, OnDestroy {
   readonly title = input.required<string>();
@@ -65,8 +66,11 @@ export class RadarChart implements AfterViewInit, OnChanges, OnDestroy {
 
   private chart?: Chart<'radar', number[], string>;
 
+  private readonly fit = new ChartFit(() => this.chart?.resize?.());
+
   ngAfterViewInit(): void {
     this.createChart();
+    this.fit.mount(this.chartCanvas.nativeElement);
   }
 
   ngOnChanges(): void {
@@ -74,6 +78,7 @@ export class RadarChart implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.fit.destroy();
     this.chart?.destroy();
     this.chart = undefined;
   }
@@ -173,6 +178,7 @@ export class RadarChart implements AfterViewInit, OnChanges, OnDestroy {
 
     this.applyChartTheme();
     this.chart.update();
+    this.fit.schedule();
   }
 
   private getChartTheme() {

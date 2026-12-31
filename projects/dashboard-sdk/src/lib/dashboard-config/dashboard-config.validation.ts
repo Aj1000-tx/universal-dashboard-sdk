@@ -96,7 +96,7 @@ const ROOT_KEYS = new Set([
   'extensions',
 ]);
 
-const WIDGET_BASE_KEYS = new Set(['id', 'type', 'title', 'visible', 'layout', 'style', 'filterMappings', 'extensions']);
+const WIDGET_BASE_KEYS = new Set(['id', 'type', 'title', 'visible', 'layout', 'style', 'limit', 'sortDirection', 'filterMappings', 'extensions']);
 
 const WIDGET_SPECIFIC_KEYS: Record<string, Set<string>> = {
   'statistic-card': new Set(['title', 'subtitle', 'binding']),
@@ -1253,6 +1253,14 @@ function checkCrossFieldRules(
         }
       }
 
+      const limit = widget['limit'];
+      if (hasOwn(widget,'limit') && !(typeof limit==='number' && Number.isInteger(limit) &&
+          ((limit>=1 && limit<=200) || limit===1000))) {
+        addIssue(issues, pointer(widgetPath,'limit'), 'INVALID_VALUE','Choose 1 to 200 rows or All (1000).');
+      }
+      if (hasOwn(widget,'sortDirection') && widget['sortDirection']!=='asc' && widget['sortDirection']!=='desc') {
+        addIssue(issues, pointer(widgetPath,'sortDirection'), 'INVALID_VALUE','Choose asc or desc.');
+      }
       if (hasOwn(widget, 'filterMappings')) {
         const mappings = widget['filterMappings'];
         const at = pointer(widgetPath, 'filterMappings');

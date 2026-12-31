@@ -69,6 +69,16 @@ export class DashboardFilters implements OnChanges {
   readonly values = input<DashboardFilterValues>();
   readonly filtersChange = output<DashboardFilterValues>();
 
+  isActive(key:string):boolean {
+    const value=this.selectedValues()[key];
+    return !!(typeof value==='string' ? value.trim() : value?.startDate || value?.endDate);
+  }
+  clearOne(key:string) {
+    this.updateValue(key,this.emptyValues()[key]);
+  }
+  activeCount() {
+    return this.filters().filter(f=>this.isActive(f.key)).length;
+  }
   readonly selectedValues = signal<DashboardFilterValues>({});
 
   ngOnChanges(): void {

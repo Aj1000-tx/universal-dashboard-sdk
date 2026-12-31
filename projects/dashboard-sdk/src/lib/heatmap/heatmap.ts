@@ -1,3 +1,4 @@
+import { ChartFit } from '../chart-fit';
 import {
   AfterViewInit,
   Component,
@@ -32,7 +33,7 @@ const DEFAULT_COLORS = ['#eff6ff', '#bfdbfe', '#60a5fa', '#2563eb', '#1e3a8a'];
   selector: 'uds-heatmap',
   standalone: true,
   templateUrl: './heatmap.html',
-  styleUrl: './heatmap.css',
+  styleUrls: ['./heatmap.css', '../chart-fit.css'],
 })
 export class Heatmap implements AfterViewInit, OnChanges, OnDestroy {
   readonly title = input.required<string>();
@@ -101,8 +102,11 @@ export class Heatmap implements AfterViewInit, OnChanges, OnDestroy {
 
   private chart?: Chart<'matrix', HeatmapCell[], string>;
 
+  private readonly fit = new ChartFit(() => this.chart?.resize?.());
+
   ngAfterViewInit(): void {
     this.createChart();
+    this.fit.mount(this.chartCanvas.nativeElement);
   }
 
   ngOnChanges(): void {
@@ -110,6 +114,7 @@ export class Heatmap implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.fit.destroy();
     this.chart?.destroy();
     this.chart = undefined;
   }
@@ -165,6 +170,7 @@ export class Heatmap implements AfterViewInit, OnChanges, OnDestroy {
     this.chart.options.scales = this.createScales(rows, columns);
     this.applyChartTheme();
     this.chart.update();
+    this.fit.schedule();
   }
 
   private createDataset(

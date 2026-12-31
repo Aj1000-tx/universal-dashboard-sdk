@@ -8,6 +8,9 @@
   <section>
     <h2>Visual query builder</h2>
     <fieldset [disabled]="busy()">
+      <article><h3><b>1</b> Data source &amp; table
+        @if(source){ <small>{{tables.length}} tables &middot; {{fields.length}} columns</small> }
+      </h3>
       <div class="line">
         <label>Data source
           <select id="query-source" [ngModel]="query.source_id" (ngModelChange)="choose($event)">
@@ -36,32 +39,14 @@
           </select></label>
         }
       </div>
+      </article>
       @if (rest) {
         <p class="sample">Local calculation on a bounded API sample. Up to 50 items per array, not a full remote total.</p>
       }
       @if (fields.length) {
-        <h3>{{ grouped ? 'Group by' : 'Select columns' }}</h3>
-        <div class="line">
-          @for (field of fields; track field.name) {
-            <label class="field"><input type="checkbox" [value]="field.name"
-              [checked]="(grouped ? query.group_by : query.columns).includes(field.name)" (change)="toggle(field.name)">
-              {{ field.name }} <small>{{ field.type }}</small></label>
-          }
-        </div>
-        @for (agg of query.aggregates; track agg; let i = $index) {
-          <div class="line">
-            <label>Aggregation<select class="function" [(ngModel)]="agg.function" (ngModelChange)="invalidate()">
-              @for (fn of ['count','sum','avg','min','max']; track fn) { <option [value]="fn">{{ fn.toUpperCase() }}</option> }
-            </select></label>
-            <label>Measure<select class="measure" [(ngModel)]="agg.column" (ngModelChange)="invalidate()">
-              <option [ngValue]="null">{{ agg.function === 'count' ? 'All records' : 'Choose field' }}</option>
-              @for (f of fields; track f.name) { <option [value]="f.name">{{ f.name }}</option> }
-            </select></label>
-            <button (click)="aggregate(i)">Remove aggregation</button>
-          </div>
-        }
+        <article><h3><b>2</b> Filters</h3>
         @for (filter of query.filters; track filter; let i = $index) {
-          <div class="line">
+          <div class="line condition">
             <label>Filter field<select [(ngModel)]="filter.column" (ngModelChange)="invalidate()">
               @for (f of fields; track f.name) { <option [value]="f.name">{{ f.name }}</option> }
             </select></label>
@@ -71,31 +56,56 @@
             @if (!filter.op.endsWith('null')) {
               <label>Value<input [(ngModel)]="filter.value" (ngModelChange)="invalidate()"></label>
             }
-            <button (click)="query.filters.splice(i,1); invalidate()">Remove filter</button>
+            <button (click)="query.filters.splice(i,1); invalidate()" aria-label="Remove filter">&times;</button>
           </div>
         }
-        <div class="line">
+          <button id="filter" (click)="query.filters.push({column:fields[0].name,op:'eq',value:''}); invalidate()">+ Add filter</button>
+        </article>
+        <article><h3><b>3</b> Summarize &amp; group by</h3>
+        <h3>{{ grouped ? 'Group by' : 'Select columns' }}</h3>
+        <details class="picker" open>
+          <summary>+ Pick column</summary>
+          <div class="line">
+          @for (field of fields; track field.name) {
+            <label class="field"><input type="checkbox" [value]="field.name"
+              [checked]="(grouped ? query.group_by : query.columns).includes(field.name)" (change)="toggle(field.name)">
+              {{ field.name }} <small>{{ field.type }}</small></label>
+          }
+        </div></details>
+        @for (agg of query.aggregates; track agg; let i = $index) {
+          <div class="line">
+            <div class="metrics" role="group" aria-label="Aggregation">
+              @for(fn of ['count','sum','avg','min','max'];track fn){
+                <button type="button" [attr.aria-pressed]="agg.function===fn" (click)="agg.function=fn; invalidate()">{{fn}}</button>
+              }
+            </div>
+            <label>Measure<select class="measure" [(ngModel)]="agg.column" (ngModelChange)="invalidate()">
+              <option [ngValue]="null">{{ agg.function === 'count' ? 'All records' : 'Choose field' }}</option>
+              @for (f of fields; track f.name) { <option [value]="f.name">{{ f.name }}</option> }
+            </select></label>
+            <button (click)="aggregate(i)">Remove aggregation</button>
+          </div>
+        }
           <button id="aggregate" (click)="aggregate()">+ Aggregation</button>
-          <button id="filter" (click)="query.filters.push({column:fields[0].name,op:'eq',value:''}); invalidate()">+ Filter</button>
+        </article>
+        <article><h3><b>4</b> Sort &amp; limit</h3>
+        <div class="line">
           <label>Sort by<select id="query-sort" [ngModel]="query.sort[0]?.column || ''"
-            (ngModelChange)="query.sort = $event ? [{column:$event,direction:'asc'}] : []; invalidate()">
+            (ngModelChange)="chooseSort($event)">
             <option value="">Unsorted</option>
             @for (key of outputs; track $index) { <option [value]="key">{{ key }}</option> }
           </select></label>
-          @if (query.sort.length) {
-            <label>Direction<select [(ngModel)]="query.sort[0].direction" (ngModelChange)="invalidate()">
-              <option value="asc">Ascending</option><option value="desc">Descending</option>
-            </select></label>
-          }
-          <label>Row limit<input id="query-limit" type="number" min="1" max="1000" [(ngModel)]="query.limit" (ngModelChange)="invalidate()"></label>
+          <studio-result-controls [limit]="query.limit" [direction]="query.sort[0]?.direction"
+            (rankingChange)="changeRanking($event)" />
           <button class="primary" id="run-query" [disabled]="!outputs.length || !query.limit || query.limit < 1 || query.limit > 1000" (click)="run()">Run Query</button>
         </div>
+        </article>
       } @else if (rest && paths.length) { <p>Choose a path with scalar record fields.</p> }
     </fieldset>
-    @if (busy()) { <p role="status">Working...</p> }
+    @if (busy()) { <div role="status" class="shimmer">Working...<i></i><i></i><i></i></div> }
     @if (error()) { <p role="alert">{{ error() }}</p> }
     @if (result; as data) {
-      <h3>{{ data.rows.length }} results &middot;
+      <h3>Data preview <small>{{ data.rows.length }} rows</small> &middot;
         {{ data.scope === 'bounded-api' ? 'Local sample of ' + data.input_rows + ' API records' : 'Database query' }}
       </h3>
       <div class="scroll"><table>

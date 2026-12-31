@@ -1,7 +1,7 @@
 <figure class="doughnut-chart">
   <figcaption class="doughnut-chart__title">{{ title() }}</figcaption>
   <div class="doughnut-chart__content">
-    <div class="doughnut-chart__canvas-wrap">
+    <div class="chart-frame doughnut-chart__canvas-wrap">
       <canvas
         #chartCanvas
         [class.doughnut-chart__canvas--empty]="!hasData()"

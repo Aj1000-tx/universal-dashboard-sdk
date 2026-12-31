@@ -1,0 +1,140 @@
+/* Shared controls for the SDK showcase and Studio. Keep chart and canvas hit targets untouched. */
+html body {
+  --control-border: #cbd5e1;
+  --control-blue: #2563eb;
+  font:
+    14px/1.45 Inter, -apple-system, BlinkMacSystemFont,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  color: #172943;
+  background: #f9fbfc;
+  -webkit-font-smoothing: antialiased;
+}
+body :is(button, input, select, textarea) {
+  font-family: inherit;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+body :is(button, select, input[type='checkbox'], input[type='color']) {
+  cursor: pointer;
+}
+body :is(input[type='checkbox'], input[type='radio']) {
+  accent-color: var(--control-blue);
+}
+body
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range']),
+    select,
+    textarea
+  ):not(uds-dashboard-filters *) {
+  color: #18324e;
+  background-color: white;
+  border: 1px solid var(--control-border);
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 14px;
+  min-width: 0;
+}
+html body select:not(uds-dashboard-filters *) {
+  appearance: none;
+  padding-right: 32px;
+  min-height: 38px;
+  background:
+    linear-gradient(45deg, transparent 50%, #475569 50%) right 16px center/5px 5px no-repeat,
+    linear-gradient(135deg, #475569 50%, transparent 50%) right 11px center/5px 5px no-repeat white;
+}
+:where(body button:not([class], uds-dashboard-renderer *, .studio-toolbar *, .grip)) {
+  padding: 8px 12px;
+  background: white;
+  color: #234263;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  font-weight: 550;
+}
+body :is(button, select, input, textarea) {
+  transition:
+    background-color 0.14s,
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+body
+  :is(button:not([class]), select, input):enabled:hover:not(
+    .studio-toolbar *,
+    uds-dashboard-renderer *,
+    [aria-pressed='true']
+  ) {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+}
+body button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+body :is(input, select, textarea, button, a):focus-visible {
+  outline: 2px solid var(--control-blue);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+body dialog:not(.wide) {
+  border: 1px solid #dce5ef;
+  border-radius: 12px;
+  box-shadow: 0 22px 70px #0f294a33;
+}
+body dialog::backdrop {
+  backdrop-filter: blur(5px);
+  background: #10213c66;
+}
+body dialog :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-block: 12px;
+}
+body dialog header {
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 14px;
+}
+body dialog footer {
+  border-top: 1px solid #e2e8f0;
+  margin-top: 14px;
+}
+body
+  :is(
+    button.primary,
+    button#save-dashboard,
+    button#save-filter,
+    button#save,
+    button#run-query,
+    button#add-result
+  ) {
+  color: white;
+  background: #1d4ed8;
+  border: 1px solid #1d4ed8;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-weight: 600;
+}
+body
+  :is(
+    button.primary,
+    button#save-dashboard,
+    button#save-filter,
+    button#save,
+    button#run-query,
+    button#add-result
+  ):enabled:hover {
+  background: #1e40af;
+}
+body table {
+  font-variant-numeric: tabular-nums;
+}
+
+html body{background:#f9fbfc;color:#1e293b;font:14px/1.45 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+body :is(h1,h2,h3,h4){font-weight:600;letter-spacing:-.015em}
+body dialog{border-color:#e8edf3;box-shadow:0 12px 48px #1020401c}
+body :is(input,button,select,textarea):focus-visible{outline-offset:2px}
+body :is(button,select,summary){-webkit-tap-highlight-color:transparent}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}}

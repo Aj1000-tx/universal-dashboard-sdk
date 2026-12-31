@@ -210,6 +210,9 @@
             }
           }
           }
+          @if (widgetActions(); as tools) {
+            <ng-container [ngTemplateOutlet]="tools" [ngTemplateOutletContext]="{ $implicit: rendered.widget.id }" />
+          }
           <button type="button" class="source-pill" [title]="'Inspect Source: ' + source(rendered.widget)"
             (click)="drill.emit({widget:rendered.widget})">{{ source(rendered.widget) }}</button>
         </article>

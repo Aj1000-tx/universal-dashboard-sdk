@@ -1,6 +1,6 @@
 <figure class="bar-chart">
   <figcaption class="bar-chart__title">{{ title() }}</figcaption>
-  <div class="bar-chart__canvas-wrap">
+  <div class="chart-frame bar-chart__canvas-wrap">
     <canvas #chartCanvas [attr.aria-label]="title()" role="img"></canvas>
   </div>
   <ul class="bar-chart__legend" aria-label="Chart legend">

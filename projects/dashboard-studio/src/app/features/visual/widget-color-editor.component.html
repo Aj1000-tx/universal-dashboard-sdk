@@ -6,7 +6,22 @@
     @for (field of fields(); track field.key) {
       <div class="color-row">
         <span class="field-label">{{ field.label }}</span>
+        @if(field.key==='sliceColors'){
+          <div class="palettes">
+            @for(colors of palettes;track $index){
+              <button type="button" [attr.aria-label]="'Apply palette '+($index+1)" (click)="colorChange.emit({sliceColors:colors})">
+                @for(color of colors;track color){<i [style.background-color]="color"></i>}
+              </button>
+            }
+          </div>
+          <div class="swatches">
+            @for(slice of swatches();track $index){
+              <label><input type="color" [value]="slice.color" (change)="setSlice($index,$any($event.target).value)">{{slice.label}}</label>
+            }
+          </div>
+        }
         <div class="color-inputs">
+          @if(field.key!=='sliceColors'){
           <input
             type="color"
             class="color-swatch"
@@ -14,6 +29,7 @@
             [value]="fieldPickerValue(field)"
             (change)="onPickerInput(field, $any($event.target).value)"
           />
+          }
           <input
             type="text"
             class="field-input"

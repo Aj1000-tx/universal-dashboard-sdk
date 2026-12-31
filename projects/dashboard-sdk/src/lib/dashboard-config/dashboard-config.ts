@@ -180,6 +180,8 @@ export interface DashboardWidgetConfigBase<TType extends string> {
   visible?: boolean;
   layout?: DashboardWidgetLayout;
   style?: DashboardWidgetStyle;
+  limit?: number;
+  sortDirection?: 'asc' | 'desc';
   filterMappings?: DashboardFilterMapping[];
   /**
    * Optional namespaced, opaque extension data (e.g. `{ "com.example.studio": { ... } }`).

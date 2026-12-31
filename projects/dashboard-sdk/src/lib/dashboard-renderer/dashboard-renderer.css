@@ -5,7 +5,13 @@
 
 .dashboard-renderer {
   display: grid;
-  gap: 1.25rem;
+  gap: 20px;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  box-sizing: border-box;
+  font-family: Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-variant-numeric:tabular-nums;
   min-width: 0;
   background-color: var(--uds-dashboard-background);
   color: var(--uds-dashboard-text);
@@ -113,11 +119,11 @@
   display: flex;
   flex-direction: column;
 }
-.sized > :not(h2) { flex: 1 1 0; display: block; min-height: 0; }
+.sized > :not(h2,.card-tools) { flex: 1 1 0; display: block; min-height: 0; }
 .sized > h2 { flex: none; margin-bottom: 6px; }
 
 /* Limit these rules to widget interiors in this renderer, never standalone charts. */
-:host ::ng-deep .dashboard-renderer__widget.sized > :not(h2) > :first-child {
+:host ::ng-deep .dashboard-renderer__widget.sized > :not(h2,.card-tools) > :first-child {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -126,7 +132,7 @@
   overflow: auto;
 }
 :host ::ng-deep .sized .statistic-card { justify-content: safe center; }
-:host ::ng-deep .sized :is([class$="__canvas-wrap"], .uds-district-map__frame, .data-table__scroll) {
+:host ::ng-deep .sized :is(.chart-frame, .uds-district-map__frame, .data-table__scroll) {
   flex: 1 1 0;
   min-height: 52px;
   height: auto;
@@ -155,8 +161,39 @@
 }
 :host ::ng-deep .sized .data-table { padding-block: var(--uds-widget-padding, 12px); }
 
-.dashboard-renderer__widget { font-variant-numeric:tabular-nums }
-.dashboard-renderer__widget > button.source-pill { flex:none; display:block; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; border:0; color:var(--uds-dashboard-muted-text); background:transparent; text-align:left; font:11px/19px system-ui; padding:0 6px; cursor:help }
-.source-pill::before { content:"\25CF"; color:#0d9488; margin-right:5px }
+
+.dashboard-renderer__widget {
+  position:relative;
+  --uds-widget-padding:24px;
+  --uds-widget-titleFontSize:15px;
+  --uds-widget-borderRadius:12px;
+  --uds-widget-shadow:0 2px 8px rgba(16,24,40,.04);
+}
+.dashboard-renderer__widget:is(:hover,:focus-within){z-index:2}
+:host ::ng-deep .dashboard-renderer__widget > :not(.card-tools,button,h2) > :first-child {
+  transition:transform 160ms ease,box-shadow 160ms ease;
+}
+:host ::ng-deep .dashboard-renderer__widget:hover > :not(.card-tools,button,h2) > :first-child {
+  transform:translateY(-1px);
+  box-shadow:var(--uds-widget-shadow),0 6px 16px rgba(16,24,40,.08);
+}
+:host ::ng-deep .dashboard-renderer__widget :is(figcaption,.statistic-card__title,.dashboard-renderer__widget-title) {
+  font-size:var(--uds-widget-titleFontSize);font-weight:600;color:var(--uds-dashboard-text)
+}
+.dashboard-renderer__description,:host ::ng-deep .statistic-card__subtitle {
+  color:var(--uds-dashboard-muted-text);font-size:12px
+}
+.dashboard-renderer__widget > button.source-pill {
+  flex:none;display:block;max-width:100%;overflow:hidden;white-space:nowrap;
+  text-overflow:ellipsis;border:0;color:var(--uds-dashboard-muted-text);background:transparent;
+  text-align:left;font-family:inherit;font-size:12px;line-height:19px;padding:0 6px;cursor:pointer;
+  opacity:0;transition:opacity 150ms ease;
+}
+.dashboard-renderer__widget:is(:hover,:focus-within) > button.source-pill{opacity:1}
+.source-pill::before { content:"\25CF";color:#0d9488;margin-right:5px }
 .source-pill:hover { text-decoration:underline }
-uds-statistic-card { cursor:pointer }
+uds-statistic-card {cursor:pointer}
+@media(hover:none){.dashboard-renderer__widget > button.source-pill{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  :host ::ng-deep .dashboard-renderer__widget:hover > :not(.card-tools,button,h2) > :first-child {transform:none}
+}
