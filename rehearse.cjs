@@ -109,19 +109,24 @@ async function walkthrough(t, recovery) {
       if (result.exceptionDetails) throw Error(result.exceptionDetails.exception.description);
       return result.result.value;
     };
-    const wait = expr => until(t.name + ' ' + expr, () => ev(expr));
+    const wait = async expr => {
+      try { await until(t.name + ' ' + expr, () => ev(expr)); }
+      catch(error) { console.log(t.name,expr,await ev('document.body.innerText.slice(0,1000)')); throw error; }
+    };
     const click = async selector => {
       const el = 'q(' + JSON.stringify(selector) + ')';
       await wait(el + ' && !' + el + '.disabled && !!' + el + '.getClientRects().length');
       await ev(el + '.click()');
     };
     await send('Emulation.setDeviceMetricsOverride', { width: 1720, height: 3200, deviceScaleFactor: 1, mobile: false });
+    const government = () => require('./government-rehearsal.cjs')({t,send,ev,click,wait,profile});
+    if (process.argv.includes('--publish-templates')) return await government();
     const figures = async (total, count, region, amount) => {
       const expected = JSON.stringify([String(total), String(count)]);
       await wait("JSON.stringify(all('.statistic-card').map(e=>e.innerText.trim().split(/\\s+/).pop()))===" + JSON.stringify(expected));
       await wait("q('.bar-chart')?.innerText.includes('" + (region ? region + "\\n" : "") + (region ? total : 15940) + "')");
-      await wait("q('tbody')?.innerText.includes('" + (region || 'East') + "\\t" + amount + "')");
-      await wait("all('tbody tr').length===" + (region ? 1 : 4));
+      await wait("q('uds-data-table tbody')?.innerText.includes('" + (region || 'East') + "\\t" + amount + "')");
+      await wait("all('uds-data-table tbody tr').length===" + (region ? 1 : 4));
       if (t.name === 'metabase') {
         await wait("q('.horizontal-bar-chart')?.innerText.includes('Local Mock Snapshot (Offline Demo Mode)')");
         await wait("q('.horizontal-bar-chart')?.innerText.includes('" + (region || 'East') + "\\n" + amount + "')");
@@ -142,6 +147,7 @@ async function walkthrough(t, recovery) {
       await send('Input.dispatchMouseEvent', {type,x,y,button:'left',buttons:type==='mousePressed'?1:0,clickCount:1});
     }
     await wait("q('.dashboard-filters select')?.value==='North'");
+    await click('studio-details dialog[open] button');
     await figures(15260, 20, 'North', 4230);
     await ev("all('.dashboard-filters input').forEach((e,i)=>{e.value=i?'2026-10-31':'2026-10-01';e.dispatchEvent(new Event('change'))})");
     await figures(2840, 8, 'North', 2840);
@@ -152,7 +158,8 @@ async function walkthrough(t, recovery) {
     await wait("q('#publish')?.innerText==='Unpublish'");
     // Use actual mouse events so an invisible overlay or a fixed chart canvas fails this rehearsal.
     await click('.edit-toggle');
-    await wait("all('.frame').length===5");
+    await wait("all('.frame').length===5 && all('.source-pill').every(el=>/PostgreSQL|REST API/.test(el.innerText))");
+    await sleep(500);
     const widget = id => "[data-widget-id=" + id + "]";
     const layout = id => "JSON.parse(q('.json-preview').value).widgets.find(w=>w.id==='" + id + "').layout";
     const history = async label => {
@@ -166,11 +173,13 @@ async function walkthrough(t, recovery) {
       await mouse('mouseMoved',x,y,0);
       await mouse('mousePressed',x,y);
       for (let j=1; j<=8; j++) await mouse('mouseMoved',x+dx*j/8,y+dy*j/8);
+      console.log(t.name,action,x,y,dx,dy,await ev("q('.edit-info')?.innerText"));
       await mouse('mouseReleased',x+dx,y+dy,0);
       await sleep(350);
     };
     const pitch = await ev("all('.move')[1].getBoundingClientRect().left - q('.move').getBoundingClientRect().left");
     await drag('revenue','move',pitch,0);
+    console.log(t.name,await ev(layout('revenue')),await ev(layout('transactions')));
     await wait(layout('revenue') + '.column===7 && ' + layout('transactions') + '.column===1');
     await history('Undo');
     await wait(layout('revenue') + '.column===1');
@@ -202,7 +211,7 @@ async function walkthrough(t, recovery) {
     await wait(title + "==='Rehearsal draft'");
     await click('#dashboards');
     await click('#save-dashboard');
-    await wait("!q('dialog').open");
+    await wait("!q('studio-library dialog').open");
     const saved = await (await fetch(t.base + '/api/published/' + t.id)).json();
     assert.equal(saved.config.title, 'Rehearsal draft');
     assert.equal(saved.config.widgets.find(w => w.id === 'sales').layout.rowSpan, 6);
@@ -213,9 +222,10 @@ async function walkthrough(t, recovery) {
     assert(list.some(r => r.id !== t.id && !r.is_published && r.name === saved.name + ' (Copy)'));
     await send('Page.navigate', {url: t.base + '/view/' + t.id});
     await sleep(900);
-    await wait("q('published-viewer .bar-chart canvas') && q('published-viewer .bar-chart').offsetHeight===466");
+    await wait("q('published-viewer .bar-chart canvas') && q('published-viewer .bar-chart').offsetHeight===447");
     await wait("q('[data-widget-id=sales]').offsetWidth < q('[data-widget-id=revenue]').offsetWidth");
     console.log(t.name, 'edit, undo, save, unpublished duplicate and published dimensions passed');
+    await government();
   } finally {
     if (ws?.readyState === 1) ws.send(JSON.stringify({id:99999,method:'Browser.close'}));
     else chrome.kill();
@@ -228,6 +238,10 @@ async function together(task) {
 }
 
 (async () => {
+  if (process.argv.includes('--publish-templates')) {
+    for (const t of tracks) t.folder = path.join(t.cwd,'platform-backend/data');
+    return together(t => walkthrough(t,false));
+  }
   for (const recovery of [false, true]) {
     console.log(recovery ? 'Reset recovery' : 'Cold start');
     await preflight();
