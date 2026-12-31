@@ -1,4 +1,16 @@
+<div class="tabs">
+  @for(name of ['Data & Source','Visualization','Style Presets','Drill & Filters'];track name){
+    <button [attr.aria-pressed]="tab()===$index" (click)="tab.set($index)">{{name}}</button>
+  }
+</div>
 <div class="panel-body">
+  @if(tab()===3){
+    <p>Leave layout editing and click a bar, slice, region, metric or source to inspect records.</p>
+    <button (click)="filters.emit()">Configure filters and cross-filtering</button>
+  }
+  <div [hidden]="tab()!==0">
+  <p>{{source() || 'Select a widget to inspect its source.'}}</p>
+  <button (click)="questions.emit()">Browse saved questions</button>
   <section class="section">
     <h3 class="section-title">Dashboard</h3>
     <label class="field">
@@ -8,8 +20,9 @@
     </label>
   </section>
 
-  <section class="section">
-    <h3 class="section-title">Appearance &amp; layout</h3>
+  </div>
+  <details class="section" [hidden]="tab()!==1">
+    <summary class="section-title">Theme and dashboard grid</summary>
     <studio-appearance-panel
       [theme]="theme()"
       [layout]="layout()"
@@ -30,13 +43,14 @@
         </div>
       </div>
     }
-  </section>
+  </details>
 
   <section class="section">
     <h3 class="section-title">Selected widget</h3>
     @if (!selectedWidget()) {
       <p class="empty">No widget selected. Add or select a widget on the canvas.</p>
     } @else {
+      <div [hidden]="tab()!==0">
       <p class="meta">Type: <code>{{ selectedWidget()!.type }}</code></p>
 
       <label class="field">
@@ -59,6 +73,13 @@
         <span class="field-label">Visible</span>
       </label>
 
+      </div>
+      <div [hidden]="tab()!==2">
+      <div class="presets">
+        @for(item of presets;track item[0]){
+          <button [style.border-top-color]="item[1].accentColor || '#CBD5E1'" [style.box-shadow]="item[1].shadow==='medium'?'0 3px 8px #0f294a22':''" (click)="widgetStyleChange.emit(item[1])">{{item[0]}}</button>
+        }
+      </div>
       <h4 class="section-title">Widget style</h4>
       @for (key of colors; track key) {
         <div class="field">
@@ -96,6 +117,8 @@
       </label>
       <button type="button" (click)="widgetStyleChange.emit({})">Reset widget style</button>
 
+      </div>
+      <div [hidden]="tab()!==1">
       <studio-widget-layout-editor
         [widget]="selectedWidget()!"
         (layoutChange)="widgetLayoutChange.emit($event)"
@@ -105,6 +128,7 @@
         [widget]="selectedWidget()!"
         (colorChange)="widgetColorChange.emit($event)"
       />
+      </div>
     }
   </section>
 </div>

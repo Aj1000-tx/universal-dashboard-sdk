@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { DashboardRenderer, type DashboardConfig, type DashboardData, type DashboardWidget } from 'dashboard-sdk';
 import { platformBase } from '../../backend-status';
-import { numeric, questionData, types, visualization, type Result, type Visualization } from './visualization';
+import { chartMeasures, numeric, questionData, types, visualization, type Result, type Visualization } from './visualization';
 
 interface Source {
   id: string; name: string; kind: string; session: boolean; method?: string; path?: string;
@@ -58,6 +58,8 @@ export class QuestionsComponent {
   type: Visualization = 'data-table';
   label = 0;
   value = 0;
+  multi = false;
+  measures:Record<string,ReturnType<typeof chartMeasures>> = {};
   preview?: DashboardConfig;
   previewData: DashboardData = {};
   numericIndexes: number[] = [];
@@ -217,7 +219,8 @@ export class QuestionsComponent {
 
   render() {
     if (!this.result) return;
-    const widget = visualization(this.result, 'draft', this.type, this.title, this.label, this.value);
+    const widget = visualization(this.result, 'draft', this.type, this.title, this.label, this.value, this.multi);
+    this.measures = widget ? {preview: chartMeasures(widget,this.result)} : {};
     this.preview = widget ? { title: 'Visualization', widgets: [widget] } : undefined;
   }
 
@@ -225,7 +228,7 @@ export class QuestionsComponent {
     const result = this.result;
     if (!result) return;
     const insert = (id: string) => {
-      const widget = visualization(result, id, this.type, this.title, this.label, this.value);
+      const widget = visualization(result, id, this.type, this.title, this.label, this.value, this.multi);
       if (add && widget) this.add.emit({ widget, result, post: this.source?.method === 'POST' });
     };
     if (this.savedId) return insert(this.savedId);

@@ -63,7 +63,7 @@ export class HorizontalBarChart implements AfterViewInit, OnChanges, OnDestroy {
       return {
         label,
         value,
-        color: typeof colors === 'string' ? colors : (colors[index] ?? '#2563eb'),
+        color: typeof colors === 'string' ? colors : (colors[index % colors.length] ?? '#2563eb'),
         visible: !hiddenBars.has(index),
         selected: label === selectedLabel,
       };
@@ -113,6 +113,7 @@ export class HorizontalBarChart implements AfterViewInit, OnChanges, OnDestroy {
             label: this.title(),
             data: [...this.values()],
             backgroundColor: colors,
+            borderRadius: 5,
             borderColor: colors,
             borderWidth: this.getBorderWidths(),
           },

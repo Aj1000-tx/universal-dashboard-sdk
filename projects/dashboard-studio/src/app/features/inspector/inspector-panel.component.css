@@ -108,3 +108,10 @@ button {
   border-radius: 6px;
   cursor: pointer;
 }
+
+[hidden]{display:none!important}
+.tabs,.presets{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px}
+.tabs button,.presets button{border:1px solid #cbd5e1;border-radius:6px;background:white;padding:10px 4px;cursor:pointer;color:#0f294a;font-weight:600;transition:background .15s}
+.tabs [aria-pressed=true],.presets button:hover{background:#e0effd;color:#1e3a8a}
+.presets button{border-top-width:4px}
+.panel-body{overflow-wrap:anywhere}

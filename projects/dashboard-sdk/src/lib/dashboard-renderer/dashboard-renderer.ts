@@ -1,3 +1,4 @@
+import { SeriesChart, type Measure, palette } from './series';
 import {
   DASHBOARD_SIZE_LIMITS, WIDGET_SIZE_LIMITS, WIDGET_SHADOWS,
   isPixelSize, isWidgetColor, type DashboardWidgetStyle,
@@ -179,9 +180,9 @@ type RenderedWidget =
 
 const unsafePathSegments = new Set(['__proto__', 'prototype', 'constructor']);
 const breakpointNames: DashboardBreakpoint[] = ['small', 'medium', 'large'];
-const defaultChartColor = '#2563eb';
+const defaultChartColor = '#1E3A8A';
 const defaultAreaFillColor = 'rgba(37, 99, 235, 0.2)';
-const defaultSliceColors = ['#2563eb', '#16a34a', '#f59e0b', '#ef4444', '#8b5cf6'];
+const defaultSliceColors = palette;
 const defaultHeatmapColors = ['#eff6ff', '#bfdbfe', '#60a5fa', '#2563eb', '#1e3a8a'];
 const defaultTreemapColors = ['#1d4ed8', '#059669', '#d97706', '#be123c', '#6d28d9'];
 const defaultDistrictMapNoDataColor = '#cbd5e1';
@@ -194,7 +195,7 @@ export interface DashboardRendererSelection {
 @Component({
   selector: 'uds-dashboard-renderer',
   standalone: true,
-  imports: [
+  imports: [SeriesChart,
     DashboardFilters,
     StatisticCard,
     DataTable,
@@ -218,6 +219,20 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
   readonly data = input.required<DashboardData>();
   readonly filterValues = input<DashboardFilterValues>({});
   readonly filterValuesChange = output<DashboardFilterValues>();
+  readonly drill = output<{ widget: DashboardWidget; label?: string }>();
+  readonly measures = input<Record<string, Measure[]>>({});
+  readonly sources = input<Record<string, string>>({});
+  source(widget: DashboardWidget) {
+    const path = String(Object.values(widget.binding ?? {})[0] ?? widget.id);
+    const mapped = this.config().dataMappings?.find(m => path === m.targetPath || path.startsWith(m.targetPath + '.'));
+    return this.sources()[widget.id] ?? (mapped ? mapped.sourceId : 'Dashboard data') + ' / ' + path;
+  }
+
+  multiPick(item: RenderedWidget, label: string) {
+    if (item.kind === 'bar-chart' || item.kind === 'horizontal-bar-chart') {
+      this.onChartSelection(item.widget, item.labels, item.selectionValues, label);
+    } else this.drill.emit({ widget:item.widget, label });
+  }
   readonly widgetSelection = output<DashboardRendererSelection>();
   readonly themeMode = computed(() => this.config().theme?.mode ?? 'light');
   readonly themeColors = computed(() => {
@@ -335,6 +350,10 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
         large: '0 10px 24px rgb(15 23 42 / 22%)',
       }[shadow];
     }
+    if (isWidgetColor(style.accentColor)) {
+      const stripe = 'inset 0 4px ' + style.accentColor;
+      vars['--uds-widget-shadow'] = shadow && shadow !== 'none' ? stripe + ', ' + vars['--uds-widget-shadow'] : stripe;
+    }
     return vars;
   }
 
@@ -364,6 +383,10 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
         ? null
         : `span ${span}`
       : `${column} / span ${span}`;
+  }
+
+  isSized(widget: DashboardWidget): boolean {
+    return !!this.config().layout?.rowHeight && !!this.widgetPlacement(widget).rowSpan;
   }
 
   gridRow(rendered: RenderedWidget): string | null {
@@ -409,6 +432,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
     label: string,
   ): void {
     this.selectedLabels.update((selected) => ({ ...selected, [widget.id]: label }));
+    this.drill.emit({widget, label});
     this.widgetSelection.emit({ widgetId: widget.id, label });
 
     if (widget.selection) {
@@ -457,9 +481,7 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
     districtId: string,
   ): void {
     const selection = widget.selection;
-    if (!selection) {
-      return;
-    }
+
 
     const districtIdProperty = widget.districtIdProperty ?? 'id';
     const districtNameProperty = widget.districtNameProperty ?? 'name';
@@ -468,6 +490,8 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
     );
     const districtName = feature?.properties[districtNameProperty];
 
+    this.drill.emit({widget, label: String(districtName ?? districtId)});
+    if (!selection) return;
     if (typeof districtName !== 'string') {
       throw new Error(`Selected district ID "${districtId}" could not be resolved to a name.`);
     }

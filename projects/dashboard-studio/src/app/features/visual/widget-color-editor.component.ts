@@ -2,7 +2,7 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import type { DashboardWidget } from 'dashboard-sdk';
 import type { WidgetColorPatch } from '../../state/studio-editor.store';
 
-type ColorFieldKey = 'barColors' | 'lineColor' | 'fillColor' | 'sliceColors' | 'colors' | 'noDataColor';
+type ColorFieldKey = 'seriesColors' | 'barColors' | 'lineColor' | 'fillColor' | 'sliceColors' | 'colors' | 'noDataColor';
 
 interface ColorFieldDescriptor {
   readonly key: ColorFieldKey;
@@ -25,15 +25,18 @@ export class WidgetColorEditorComponent {
   readonly error = signal<string | null>(null);
 
   readonly fields = computed<readonly ColorFieldDescriptor[]>(() => {
-    switch (this.widget().type) {
+    const widget = this.widget();
+    const series: ColorFieldDescriptor[] = 'values' in widget.binding && /[.]multi\d+$/.test(widget.binding.values)
+      ? [{ key:'seriesColors', label:'Series palette (comma-separated)', list:true }] : [];
+    switch (widget.type) {
       case 'bar-chart':
       case 'horizontal-bar-chart':
         return [{ key: 'barColors', label: 'Bar colors (comma-separated)', list: true }];
       case 'line-chart':
-        return [{ key: 'lineColor', label: 'Line color', list: false }];
+        return [{ key: 'lineColor', label: 'Line color', list: false }, ...series];
       case 'area-chart':
         return [
-          { key: 'lineColor', label: 'Line color', list: false },
+          { key: 'lineColor', label: 'Line color', list: false }, ...series,
           { key: 'fillColor', label: 'Fill color', list: false },
         ];
       case 'pie-chart':
