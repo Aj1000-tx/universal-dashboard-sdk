@@ -110,6 +110,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
+            "isolate": true,
             "tsConfig": "projects/dashboard-sdk/tsconfig.spec.json"
           }
         }
