@@ -366,6 +366,10 @@ export class DashboardRenderer implements AfterViewInit, OnDestroy {
       : `${column} / span ${span}`;
   }
 
+  isSized(widget: DashboardWidget): boolean {
+    return !!this.config().layout?.rowHeight && !!this.widgetPlacement(widget).rowSpan;
+  }
+
   gridRow(rendered: RenderedWidget): string | null {
     const placement = this.widgetPlacement(rendered.widget);
     const row = this.positiveInteger(placement.row);

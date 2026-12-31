@@ -4,7 +4,7 @@
     (click)="publish()">{{ store.isPublished() ? 'Unpublish' : 'Publish' }}</button>
   @if (store.isPublished()) {
     <a id="viewer-link" [href]="origin + '/view/' + id" target="_blank" rel="noopener">Open viewer</a>
-    <input readonly aria-label="Viewer link" [value]="origin + '/view/' + id" (click)="$any($event.target).select()">
+    <button title="Copy viewer link" (click)="copyLink(id)">{{ copied() ? 'Copied' : 'Copy link' }}</button>
   }
 }
 @if (error()) { <span role="alert">{{ error() }}</span> }

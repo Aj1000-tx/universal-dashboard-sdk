@@ -1,8 +1,7 @@
 <div class="panel-body">
-  <p class="panel-help">Add a widget. Defaults are type-correct and editable in the inspector.</p>
   <div class="palette-items">
     @for (item of items; track item.type) {
-      <button type="button" class="palette-item" draggable="true"
+      <button type="button" class="palette-item" [title]="item.description" draggable="true"
         (dragstart)="startDrag($event, item.type)" (dragend)="dragging.emit(null)" (click)="addWidget(item.type)">
         <span class="palette-item-label">{{ item.label }}</span>
         <span class="palette-item-desc">{{ item.description }}</span>

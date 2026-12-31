@@ -24,7 +24,7 @@ describe('StudioEditorStore (Checkpoint 2)', () => {
     const source = store.config();
     const placement = { column: 2, row: 2, columnSpan: 1, rowSpan: 2 };
     const edit = { source, target: 'base', item: { type: 'statistic-card' }, placement } as const;
-    expect(store.applyCanvasEdit({ ...edit, placement: { ...placement, columnSpan: 2 } })).toBe(false);
+    expect(store.applyCanvasEdit({ ...edit, placement: { ...placement, columnSpan: 12 } })).toBe(false);
     expect(store.canUndo()).toBe(false);
     expect(store.applyCanvasEdit(edit)).toBe(true);
     expect(store.applyCanvasEdit(edit)).toBe(false);
@@ -38,6 +38,22 @@ describe('StudioEditorStore (Checkpoint 2)', () => {
     const copy = store.duplicateWidget(store.widgets()[0].id)!;
     expect(copy.layout).toEqual({ columnSpan: 1, rowSpan: 2 });
     expect(store.widgets()[0].layout).toEqual(placement);
+  });
+
+  it('commits a resize and displaced neighbors as one history entry', () => {
+    const a = store.addWidget('statistic-card')!;
+    const b = store.addWidget('bar-chart')!;
+    store.updateDashboardLayout({ columns: 12, rowHeight: 66 });
+    const source = store.config();
+    const placement = { column: 1, row: 1, columnSpan: 6, rowSpan: 3 };
+    const pushed = { ...placement, row: 4, rowSpan: 5 };
+    expect(store.applyCanvasEdit({ source, item: { id: a.id }, target: 'base', placement,
+      neighbors: [{ id: b.id, placement: pushed }] })).toBe(true);
+    expect(store.widgets().map(w => w.layout)).toEqual([placement, pushed]);
+    store.undo();
+    expect(store.config()).toEqual(source);
+    store.redo();
+    expect(store.widgets().map(w => w.layout)).toEqual([placement, pushed]);
   });
 
   it('edits only the active placement and preserves styling and sibling overrides', () => {
