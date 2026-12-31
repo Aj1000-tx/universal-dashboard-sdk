@@ -91,6 +91,9 @@ def question_routes(settings: Settings, sources: Sources):
         query = definition(key)
         # Restrict underlying records to the original projection and measure inputs.
         fields = [*query.group_by, *query.columns, *(a.column for a in query.aggregates if a.column)]
+        if (query.source_id == getattr(sources, "government_demo_id", None)
+                and query.schema_name == "public" and query.table == "government_cases"):
+            fields = ["id", "filed", "district", "department", *fields]
         if not fields:
             raise SourceError("Select a dimension or measure column to inspect records.")
         detail = query.model_copy(update={

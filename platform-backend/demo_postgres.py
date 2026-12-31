@@ -25,7 +25,7 @@ def control(action):
     subprocess.run(args, check=True)
 
 
-def setup(password):
+def setup(password, *, government=False):
     if len(password) < 12:
         raise SystemExit("Choose a demo-only password of at least 12 characters.")
     with socket.socket() as probe:
@@ -54,6 +54,23 @@ def setup(password):
                        100 + i * 17 AS sales, DATE '2026-10-01' + i AS sale_date
                 FROM generate_series(1,80) AS i""")
             db.execute("GRANT SELECT ON district_sales TO dashboard_reader")
+            if government:
+                # One application per case. Budget units are INR. Each district spans all four departments.
+                db.execute("""CREATE TABLE government_cases AS
+                    WITH cases AS (
+                        SELECT id, sale_date AS filed,
+                          (ARRAY['North','South','East','West','Central','North','South','East','West','North'])[1+(id-1)%10] AS district,
+                          (ARRAY['Health','Education','Transport','Housing'])[1+(id-1)%4] AS department,
+                          10000 + sales * 50 AS sanctioned,
+                          CASE WHEN id%7 IN (0,3) THEN 0 ELSE 1 END AS completed
+                        FROM district_sales
+                    )
+                    SELECT *, to_char(filed,'YYYY-MM') AS month, 1 AS total, 1-completed AS pending,
+                        100*completed AS rate, sanctioned*(51+id%43)/100 AS utilized,
+                        CASE WHEN district IN ('North','Central','West') THEN 'District 1'
+                             ELSE 'District 2' END AS region
+                    FROM cases""")
+                db.execute("GRANT SELECT ON government_cases TO dashboard_reader")
     except Exception:
         control("stop")
         raise
