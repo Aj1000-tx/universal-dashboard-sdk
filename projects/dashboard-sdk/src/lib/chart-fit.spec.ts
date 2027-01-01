@@ -193,3 +193,18 @@ it('fits the committed layout on the next frame and ignores events after destroy
     vi.unstubAllGlobals();
   }
 });
+
+it('centers the chart without automatic margins consuming expanded height', async () => {
+  const { TestBed } = await import('@angular/core/testing');
+  const { BarChart } = await import('./bar-chart/bar-chart');
+  const fixture = TestBed.createComponent(BarChart);
+  fixture.componentRef.setInput('title', 'Revenue');
+  fixture.componentRef.setInput('labels', ['North']);
+  fixture.componentRef.setInput('values', [1]);
+  fixture.detectChanges();
+  const canvas = fixture.nativeElement.querySelector('canvas');
+  expect(getComputedStyle(canvas).marginTop).toBe('0px');
+  expect(getComputedStyle(canvas).marginLeft).toBe('0px');
+  expect(getComputedStyle(canvas.parentElement).overflow).toBe('hidden');
+  fixture.destroy();
+});

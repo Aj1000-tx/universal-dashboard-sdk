@@ -16,7 +16,7 @@ export const types = ['statistic-card', 'bar-chart', 'horizontal-bar-chart', 'li
 export type Visualization = typeof types[number];
 
 export function questionId(widget: DashboardWidget): string | undefined {
-  return Object.values(widget.binding ?? {}).map(path =>
+  return Object.entries(widget.binding ?? {}).filter(([key]) => key !== 'sqlQuery').map(([,path]) =>
     typeof path === 'string' ? /^q([a-f0-9]{32}(?:_[a-f0-9]{32})?)\./.exec(path)?.[1] : undefined).find(Boolean);
 }
 

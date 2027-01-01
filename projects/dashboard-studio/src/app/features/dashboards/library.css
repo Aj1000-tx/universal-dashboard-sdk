@@ -17,3 +17,7 @@ input[type=search] { width:100% }
 
 :host { font-size:14px }
 dialog { color:#193553 }
+
+.delete {color:#b42318}
+h4 {color:#2563eb;margin-bottom:0}
+article {flex-wrap:wrap}

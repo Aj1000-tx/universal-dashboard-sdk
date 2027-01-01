@@ -83,7 +83,7 @@ function overlaps(a: Placement, b: Placement) {
 }
 
 // Always solve from the layout at pointer-down, so reversing a drag restores neighbors.
-export function arrange(grid: Grid, id: string | null, next: Placement, move: boolean): Tile[] {
+export function arrange(grid: Pick<Grid, 'occupied'>, id: string | null, next: Placement, move: boolean): Tile[] {
   const current = grid.occupied.find(tile => tile.id === id)?.placement;
   const others = grid.occupied.filter(tile => tile.id !== id);
   const hits = others.filter(tile => overlaps(next, tile.placement));

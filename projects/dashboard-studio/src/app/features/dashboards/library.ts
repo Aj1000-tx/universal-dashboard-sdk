@@ -7,7 +7,7 @@ import { validateDashboardConfig } from 'dashboard-sdk';
 import { platformBase } from '../../backend-status';
 import { StudioEditorStore, type DashboardRecord } from '../../state/studio-editor.store';
 
-type Summary = Omit<DashboardRecord, 'config'> & { widget_count: number; filter_count: number };
+type Summary = Omit<DashboardRecord, 'config'> & { collection?: string; widget_count: number; filter_count: number };
 
 @Component({
   selector: 'studio-library',
@@ -38,6 +38,36 @@ export class DashboardLibrary {
   name = '';
   description = '';
   search = '';
+  collection = '';
+
+  get collections() {
+    return [...new Set(this.records().map(r => r.collection || 'General'))].sort();
+  }
+
+  get groups() {
+    const groups = new Map<string, Summary[]>();
+    for (const row of this.matches) {
+      const name = row.collection || 'General';
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name)!.push(row);
+    }
+    return Array.from(groups, ([name, rows]) => ({name, rows}));
+  }
+
+  remove(row: Summary) {
+    if (this.busy() || !window.confirm('Delete ' + row.name + ' and its published link? This cannot be undone.')) return;
+    this.busy.set(true);
+    this.http.delete(this.base + '/' + row.id).pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: () => {
+        this.records.update(rows => rows.filter(r => r.id !== row.id));
+        if (this.store.activeDashboardId() === row.id) {
+          this.store.detachSaved();
+          history.replaceState(null, '', '/');
+        }
+      },
+      error: () => this.error.set('Delete failed. Check the dashboard and retry.'),
+    });
+  }
 
   constructor() {
     const id = new URLSearchParams(location.search).get('edit');
@@ -49,6 +79,7 @@ export class DashboardLibrary {
     this.listError.set('');
     this.records.set([]);
     this.search = '';
+    this.collection = this.store.config().collection ?? '';
     this.name = this.store.activeDashboardName() || this.store.config().title;
     this.description = this.store.activeDescription() || this.store.config().description || '';
     this.dialog().nativeElement.showModal();
@@ -89,6 +120,7 @@ export class DashboardLibrary {
   }
 
   save(asNew = false) {
+    this.store.setCollection(this.collection);
     const id = this.store.activeDashboardId();
     const body = { name: this.name.trim(), description: this.description.trim(), config: this.store.config() };
     if (!validateDashboardConfig(body.config).valid) {

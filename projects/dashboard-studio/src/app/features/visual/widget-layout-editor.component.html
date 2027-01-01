@@ -1,4 +1,11 @@
 <div class="layout-editor">
+  <span class="field-label">Widget size</span>
+  <div class="target-buttons" role="group" aria-label="Widget size">
+    @for (name of names; track name) {
+      <button type="button" class="choice-btn" [title]="sizes[name].join(' x ')"
+        (click)="layoutChange.emit({widgetId:widget().id,target:target(),placement:null,preset:sizes[name]})">{{name}}</button>
+    }
+  </div>
   <div class="target-row">
     <span class="field-label">Edit placement for</span>
     <div class="target-buttons" role="group" aria-label="Widget layout target">
