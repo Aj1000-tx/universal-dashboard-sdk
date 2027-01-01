@@ -132,8 +132,16 @@
   overflow: auto;
 }
 :host ::ng-deep .sized .statistic-card { justify-content: safe center; }
+:host ::ng-deep .dashboard-renderer__widget.sized > :is(uds-bar-chart,uds-horizontal-bar-chart,uds-line-chart,uds-area-chart,uds-pie-chart,uds-doughnut-chart,uds-series),
+:host ::ng-deep .dashboard-renderer__widget.sized > :not(h2,.card-tools) > :is(figure,section):has(.chart-frame),
 :host ::ng-deep .sized .chart-frame {
-  flex: 1 1 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
   min-height: 0;
   height: 100%;
 }
