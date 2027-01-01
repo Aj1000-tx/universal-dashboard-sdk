@@ -80,6 +80,7 @@ export class ChartFit {
   mount(canvas: HTMLCanvasElement) {
     if (this.canvas) this.destroy();
     this.canvas = canvas;
+    canvas.addEventListener('uds-layout-change', this.schedule);
     if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
       this.observer = new ResizeObserver(this.schedule);
       this.observer.observe(canvas.parentElement);
@@ -114,6 +115,7 @@ export class ChartFit {
   };
 
   destroy() {
+    this.canvas?.removeEventListener('uds-layout-change', this.schedule);
     this.observer?.disconnect();
     this.observer = undefined;
     if (typeof window !== 'undefined') window.removeEventListener('resize', this.onZoom);
