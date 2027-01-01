@@ -9,7 +9,7 @@ import { platformBase } from '../../backend-status';
 
 type Row = Record<string, unknown>;
 export function localRows(w: DashboardWidget, data: DashboardData, label?: string): Row[] {
-  const path = String(Object.values(w.binding)[0]);
+  const path = String(Object.entries(w.binding).find(([key]) => key !== 'sqlQuery')?.[1] ?? '');
   const read = (key: string) =>
     key
       .split('.')

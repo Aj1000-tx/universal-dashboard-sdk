@@ -188,3 +188,19 @@ Optional widget `limit` accepts integer values 1 through 200 or the explicit All
 Optional `sortDirection` accepts asc or desc. Omitted fields preserve the saved question's settings.
 The override ranks by the saved measure, or the last measure when the saved order is by dimension. For plain rows it uses the saved sort column or last projected column.
 Ranking precedes limiting. REST results are always bounded by the upstream sample.
+
+## Collections and SQL previews (v1)
+
+The optional dashboard collection name is at most 120 characters. Missing or blank
+names appear under General. The optional binding field `sqlQuery` holds up to
+4,000 characters of SQL editor text. It travels with exported dashboards and must
+never contain secrets. The renderer reads data paths, not SQL. Studio saves a
+validated question when applying a preview. Editing imported SQL text alone does
+not change or execute the saved question.
+
+The platform compiles a single-table SELECT into the existing read-only query
+model. Supported forms include named fields, COUNT/SUM/AVG/MIN/MAX, simple AND
+comparisons, GROUP BY, one ORDER BY, LIMIT and a single
+`WITH name AS (SELECT * FROM table WHERE ...)` source. Use unquoted identifiers,
+dimensions before measures, and no semicolons or comments. Queries are limited to
+200 rows. Example: `SELECT district, SUM(sales) FROM district_sales GROUP BY district`.

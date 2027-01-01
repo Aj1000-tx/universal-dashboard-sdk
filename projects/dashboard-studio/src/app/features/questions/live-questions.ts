@@ -43,7 +43,7 @@ export class LiveQuestions {
   readonly states = signal<Record<string, LiveState>>({});
   readonly sources = computed(() => Object.fromEntries(this.store.widgets().map(w => {
     const id = questionId(w), result = id && this.states()[id]?.result;
-    const path = String(Object.values(w.binding)[0]);
+    const path = String(Object.entries(w.binding).find(([key]) => key !== 'sqlQuery')?.[1] ?? '');
     return [w.id, result ? [...new Set([result.connection, result.dataset, result.question])].filter(Boolean).join(' / ')
       : id ? 'Saved question / ' + (w.title || id) : 'Studio sample / ' + (path.startsWith('gov.') ? 'District services / '+w.title : path)];
   })));

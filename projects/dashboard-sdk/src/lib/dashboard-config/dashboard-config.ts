@@ -194,12 +194,14 @@ export interface DashboardWidgetConfigBase<TType extends string> {
 export interface DashboardStatisticCardWidget extends DashboardWidgetConfigBase<'statistic-card'> {
   title: string;
   binding: {
+    sqlQuery?: string;
     value: DashboardDataPath;
   };
   subtitle?: string;
 }
 
 export interface DashboardCategoryValueBinding {
+  sqlQuery?: string;
   labels: DashboardDataPath;
   values: DashboardDataPath;
 }
@@ -250,6 +252,7 @@ export interface DashboardDoughnutChartWidget
 export interface DashboardScatterPlotWidget extends DashboardWidgetConfigBase<'scatter-plot'> {
   title: string;
   binding: {
+    sqlQuery?: string;
     datasets: DashboardDataPath;
   };
 }
@@ -257,6 +260,7 @@ export interface DashboardScatterPlotWidget extends DashboardWidgetConfigBase<'s
 export interface DashboardRadarChartWidget extends DashboardWidgetConfigBase<'radar-chart'> {
   title: string;
   binding: {
+    sqlQuery?: string;
     labels: DashboardDataPath;
     datasets: DashboardDataPath;
   };
@@ -265,6 +269,7 @@ export interface DashboardRadarChartWidget extends DashboardWidgetConfigBase<'ra
 export interface DashboardHeatmapWidget extends DashboardWidgetConfigBase<'heatmap'> {
   title: string;
   binding: {
+    sqlQuery?: string;
     rows: DashboardDataPath;
     columns: DashboardDataPath;
     values: DashboardDataPath;
@@ -275,6 +280,7 @@ export interface DashboardHeatmapWidget extends DashboardWidgetConfigBase<'heatm
 export interface DashboardTreemapWidget extends DashboardWidgetConfigBase<'treemap'> {
   title: string;
   binding: {
+    sqlQuery?: string;
     data: DashboardDataPath;
   };
   groups: string[];
@@ -284,6 +290,7 @@ export interface DashboardTreemapWidget extends DashboardWidgetConfigBase<'treem
 
 export interface DashboardDataTableWidget extends DashboardWidgetConfigBase<'data-table'> {
   binding: {
+    sqlQuery?: string;
     rows: DashboardDataPath;
   };
   columns: DataTableColumn[];
@@ -295,6 +302,7 @@ export interface DashboardDataTableWidget extends DashboardWidgetConfigBase<'dat
 export interface DashboardDistrictMapWidget extends DashboardWidgetConfigBase<'district-map'> {
   title: string;
   binding: {
+    sqlQuery?: string;
     geoJson: DashboardDataPath;
     values: DashboardDataPath;
   };
@@ -340,6 +348,7 @@ export interface DashboardConfig {
   schemaVersion?: DashboardConfigSchemaVersion;
   title: string;
   description?: string;
+  collection?: string;
   theme?: DashboardThemeConfig;
   layout?: DashboardResponsiveLayout;
   filters?: DashboardFilter[];

@@ -12,6 +12,7 @@
     },
     "title": { "$ref": "#/$defs/nonEmptyString" },
     "description": { "type": "string" },
+    "collection": { "type": "string", "maxLength": 120 },
     "theme": { "$ref": "#/$defs/theme" },
     "layout": { "$ref": "#/$defs/layout" },
     "filters": {
@@ -184,7 +185,7 @@
     "categoryValueBinding": {
       "type": "object",
       "required": ["labels", "values"],
-      "properties": {
+      "properties": { "sqlQuery": { "type": "string", "pattern": "\\S", "maxLength": 4000 },
         "labels": { "$ref": "#/$defs/dataPath" },
         "values": { "$ref": "#/$defs/dataPath" }
       },
@@ -392,7 +393,7 @@
                 "binding": {
                   "type": "object",
                   "required": ["value"],
-                  "properties": { "value": { "$ref": "#/$defs/dataPath" } },
+                  "properties": { "sqlQuery": { "type": "string", "pattern": "\\S", "maxLength": 4000 }, "value": { "$ref": "#/$defs/dataPath" } },
                   "additionalProperties": false
                 }
               }
@@ -523,7 +524,7 @@
                 "binding": {
                   "type": "object",
                   "required": ["datasets"],
-                  "properties": { "datasets": { "$ref": "#/$defs/dataPath" } },
+                  "properties": { "sqlQuery": { "type": "string", "pattern": "\\S", "maxLength": 4000 }, "datasets": { "$ref": "#/$defs/dataPath" } },
                   "additionalProperties": false
                 }
               }
@@ -543,7 +544,7 @@
                 "binding": {
                   "type": "object",
                   "required": ["labels", "datasets"],
-                  "properties": {
+                  "properties": { "sqlQuery": { "type": "string", "pattern": "\\S", "maxLength": 4000 },
                     "labels": { "$ref": "#/$defs/dataPath" },
                     "datasets": { "$ref": "#/$defs/dataPath" }
                   },
@@ -567,7 +568,7 @@
                 "binding": {
                   "type": "object",
                   "required": ["rows", "columns", "values"],
-                  "properties": {
+                  "properties": { "sqlQuery": { "type": "string", "pattern": "\\S", "maxLength": 4000 },
                     "rows": { "$ref": "#/$defs/dataPath" },
                     "columns": { "$ref": "#/$defs/dataPath" },
                     "values": { "$ref": "#/$defs/dataPath" }
@@ -599,7 +600,7 @@
                 "binding": {
                   "type": "object",
                   "required": ["data"],
-                  "properties": { "data": { "$ref": "#/$defs/dataPath" } },
+                  "properties": { "sqlQuery": { "type": "string", "pattern": "\\S", "maxLength": 4000 }, "data": { "$ref": "#/$defs/dataPath" } },
                   "additionalProperties": false
                 }
               }
@@ -618,7 +619,7 @@
                 "binding": {
                   "type": "object",
                   "required": ["rows"],
-                  "properties": { "rows": { "$ref": "#/$defs/dataPath" } },
+                  "properties": { "sqlQuery": { "type": "string", "pattern": "\\S", "maxLength": 4000 }, "rows": { "$ref": "#/$defs/dataPath" } },
                   "additionalProperties": false
                 },
                 "columns": {
@@ -652,7 +653,7 @@
                 "binding": {
                   "type": "object",
                   "required": ["geoJson", "values"],
-                  "properties": {
+                  "properties": { "sqlQuery": { "type": "string", "pattern": "\\S", "maxLength": 4000 },
                     "geoJson": { "$ref": "#/$defs/dataPath" },
                     "values": { "$ref": "#/$defs/dataPath" }
                   },

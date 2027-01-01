@@ -6,6 +6,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from app.queries.preview_sql import SqlPreview, parse_sql
+from app.providers.source import SourceError
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -79,6 +82,14 @@ def encode(storage, config):
         raise HTTPException(503, "Dashboard validation unavailable.") from None
     if result.returncode:
         raise HTTPException(422, "Invalid DashboardConfig v1.")
+    for widget in config["widgets"]:
+        sql = widget["binding"].get("sqlQuery")
+        if sql is not None:
+            try:
+                # Only the saved visual query executes. Reject unsupported SQL in exports as well.
+                parse_sql(SqlPreview(source_id="0" * 32, sqlQuery=sql))
+            except (SourceError, ValueError):
+                raise HTTPException(422, "Unsupported read-only SQL in dashboard.") from None
     return data
 
 
@@ -115,6 +126,7 @@ def dashboard_routes(storage):
         with storage.transaction() as db:
             db.row_factory = sqlite3.Row
             rows = db.execute("""SELECT id,name,description,is_published,published_at,created_at,updated_at,
+                coalesce(nullif(trim(json_extract(config_json,'$.collection')),''),'General') collection,
                 json_array_length(config_json,'$.widgets') widget_count,
                 coalesce(json_array_length(config_json,'$.filters'),0) filter_count
                 FROM dashboards ORDER BY updated_at DESC""")
@@ -124,6 +136,12 @@ def dashboard_routes(storage):
     def get(key: str):
         with storage.transaction() as db:
             return read(db, key)
+
+    @router.delete("/dashboards/{key}", status_code=204)
+    def delete(key: str):
+        with storage.transaction() as db:
+            if not db.execute("DELETE FROM dashboards WHERE id=?", (key,)).rowcount:
+                raise HTTPException(404, "Dashboard not found")
 
     @router.put("/dashboards/{key}")
     def update(key: str, body: Changes):

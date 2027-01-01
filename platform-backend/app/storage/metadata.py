@@ -43,6 +43,17 @@ class MetadataStore:
 
             # Upgrade the original four-column table without replacing user records.
             db.execute("BEGIN IMMEDIATE")
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='metrics'").fetchone():
+                db.execute("""CREATE TABLE IF NOT EXISTS metrics (
+                    id TEXT PRIMARY KEY, label TEXT NOT NULL, dataset TEXT NOT NULL,
+                    field TEXT NOT NULL, aggregation TEXT NOT NULL,
+                    schema_name TEXT NOT NULL, source_id TEXT
+                );""")
+                db.executemany("INSERT INTO metrics VALUES (?,?,'district_sales',?,?,'public',NULL)", [
+                    ('sales', 'Total sales', 'sales', 'sum'),
+                    ('orders', 'Transactions', '*', 'count'),
+                    ('average', 'Average sale', 'sales', 'avg'),
+                ])
             columns = {row[1] for row in db.execute("PRAGMA table_info(dashboards)")}
             for name, definition in {
                 "description": "TEXT", "is_published": "INTEGER NOT NULL DEFAULT 0",

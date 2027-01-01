@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.dashboards import dashboard_routes
+from app.api.metrics import metric_routes
 from app.api.questions import question_routes
 from app.api.routes import routes
 from app.api.sources import source_routes
@@ -70,6 +71,7 @@ def create_app(settings: Settings) -> FastAPI:
     sources = Sources(settings.db)
     api.state.sources = sources
     api.include_router(dashboard_routes(sources))
+    api.include_router(metric_routes(sources))
     api.include_router(source_routes(settings, sources))
     api.include_router(question_routes(settings, sources))
     api.include_router(routes(settings, store, VERSION))

@@ -122,19 +122,15 @@ export class CanvasPanelComponent {
     if (!this.editing()) return source;
     const layout = canvasLayout(source, this.target());
     const widgetsWithSize = source.widgets.map(widget => {
-      const size = this.defaultSize(widget.type, layout.columns ?? 1, layout.rowHeight ?? 68);
+      const size = this.defaultSize(layout.columns ?? 1);
       if (!source.layout?.breakpoints && !widget.layout?.rowSpan) return { ...widget, layout: { ...size, ...widget.layout } };
       return widget;
     });
     return { ...source, widgets: widgetsWithSize, layout };
   });
 
-  private defaultSize(type: DashboardWidgetType, columns: number, height: number) {
-    const card = type === 'statistic-card';
-    return {
-      columnSpan: type === 'data-table' ? columns : Math.max(1, Math.floor(columns / (card ? 3 : 2))),
-      rowSpan: Math.max(1, Math.round((card ? 140 : 350) / height)),
-    };
+  private defaultSize(columns: number) {
+    return { columnSpan: Math.min(6, columns), rowSpan: 4 };
   }
 
   private readonly previewTiles = new Map<HTMLElement, string>();
@@ -312,8 +308,8 @@ export class CanvasPanelComponent {
     if(Math.hypot(dx,dy)>4)this.dragged=true;
     const p = snap(drag.grid, drag.original, drag.action, dx, dy);
     if (drag.action !== 'move') {
-      p.columnSpan = Math.max(1, p.columnSpan);
-      p.rowSpan = Math.max(1, p.rowSpan);
+      if (drag.action !== 'height') p.columnSpan = Math.max(Math.min(3, drag.grid.columns.length), p.columnSpan);
+      if (drag.action !== 'width') p.rowSpan = Math.max(3, p.rowSpan);
     }
     const same = p.column === drag.original.column && p.row === drag.original.row &&
       p.columnSpan === drag.original.columnSpan && p.rowSpan === drag.original.rowSpan;
@@ -339,7 +335,7 @@ export class CanvasPanelComponent {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
     if (drop && event.dataTransfer.getData('application/x-dashboard-widget') === type) {
-      this.commit({ column: 1, row: 1, ...this.defaultSize(type, this.config().layout?.columns ?? 12, this.config().layout?.rowHeight ?? 68) }, { type });
+      this.commit({ column: 1, row: 1, ...this.defaultSize(this.config().layout?.columns ?? 12) }, { type });
       this.paletteDrag(null);
     }
   }
@@ -350,7 +346,7 @@ export class CanvasPanelComponent {
     if (!grid || !type || !event.dataTransfer) return;
     event.preventDefault();
     const box = grid.element.getBoundingClientRect();
-    const size = this.defaultSize(type, grid.columns.length, this.previewConfig().layout?.rowHeight ?? 68);
+    const size = this.defaultSize(grid.columns.length);
     const placement = {
       column: Math.min(grid.columns.length - size.columnSpan + 1, cellAt(grid.columns, event.clientX - box.left)),
       row: cellAt(grid.rows, event.clientY - box.top),
