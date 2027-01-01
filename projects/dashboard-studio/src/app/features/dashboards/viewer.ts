@@ -47,7 +47,7 @@ import { DynamicOptions, withOptions } from '../filters/dynamic-options';
         @for (w of store.widgets(); track w.id) {
           @if (notice(w); as message) { <p role="status">{{ w.title }} &middot; {{ message }}</p> }
         }
-        <studio-details #details /><uds-dashboard-renderer [sources]="live.sources()" [measures]="live.measures()" (drill)="details.open($event)" [config]="config()" [data]="live.data()" [filterValues]="store.previewFilterValues()"
+        <studio-details #details /><uds-dashboard-renderer [widgetMessages]="pendingMessages()" [sources]="live.sources()" [measures]="live.measures()" (drill)="details.open($event)" [config]="config()" [data]="live.data()" [filterValues]="store.previewFilterValues()"
           (filterValuesChange)="store.setPreviewFilterValues($event)" />
       } @else { <p role="status">{{ message() }}</p> }
     </main>
@@ -59,6 +59,16 @@ export class Viewer {
   readonly options = inject(DynamicOptions);
   readonly record = signal<DashboardRecord | null>(null);
   readonly message = signal('Loading dashboard...');
+  // Retain pending cards in their grid tracks while parallel requests finish.
+  readonly pendingMessages = computed(() => {
+    const messages: Record<string, string> = {};
+    for (const widget of this.store.widgets()) {
+      const id = questionId(widget);
+      const state = id && this.live.states()[id];
+      if (id && (!state || state.loading)) messages[widget.id] = 'Refreshing...';
+    }
+    return messages;
+  });
   readonly config = computed(() => {
     const base = this.store.config();
     return { ...base, filters: withOptions(base.filters ?? [], this.options.states()),
@@ -70,7 +80,7 @@ export class Viewer {
     if (!id) return '';
     const state = this.live.states()[id];
     if (state?.post) return 'POST requires confirmation in Studio.';
-    return state?.data ? '' : state?.message || 'Refreshing...';
+    return !state || state.loading || state.data ? '' : state.message;
   }
 
   constructor() {
