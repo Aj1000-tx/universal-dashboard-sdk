@@ -164,3 +164,32 @@ it('centers the canvas in a flex frame and schedules a fresh measurement when ch
     vi.restoreAllMocks();
   }
 });
+
+it('fits the committed layout on the next frame and ignores events after destroy', () => {
+  let frame!: FrameRequestCallback;
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frame = fn; return 1; });
+  const box = document.createElement('div');
+  const canvas = box.appendChild(document.createElement('canvas'));
+  let dimensions = [640, 258];
+  Object.defineProperties(box, {
+    clientWidth: { get: () => dimensions[0] },
+    clientHeight: { get: () => dimensions[1] },
+  });
+  const resize = vi.fn(() => [box.clientWidth - 16, box.clientHeight - 16]);
+  const fit = new ChartFit(resize, vi.fn());
+  try {
+    fit.mount(canvas);
+    frame(0);
+    expect(resize).toHaveLastReturnedWith([624, 242]);
+    canvas.dispatchEvent(new Event('uds-layout-change'));
+    dimensions = [524, 338];
+    frame(1);
+    expect(resize).toHaveLastReturnedWith([508, 322]);
+    fit.destroy();
+    canvas.dispatchEvent(new Event('uds-layout-change'));
+    expect(resize).toHaveBeenCalledTimes(2);
+  } finally {
+    fit.destroy();
+    vi.unstubAllGlobals();
+  }
+});

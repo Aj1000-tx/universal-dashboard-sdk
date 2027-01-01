@@ -381,6 +381,9 @@ export class CanvasPanelComponent {
     const grid = this.surface();
     const neighbors = grid ? arrange(grid, 'id' in item ? item.id : null, placement, move) : [];
     this.canvasEdit.emit({ neighbors, placement, item, source: this.config(), target: this.target() });
+    // ChartFit coalesces this with its observer and measures after Angular paints the grid.
+    this.stage().nativeElement.querySelectorAll('canvas').forEach(canvas =>
+      canvas.dispatchEvent(new Event('uds-layout-change')));
   }
 
   isSelected(id: string): boolean {
