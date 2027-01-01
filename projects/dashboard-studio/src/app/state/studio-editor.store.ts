@@ -1,3 +1,4 @@
+import { arrange } from '../features/canvas/canvas-grid';
 import { Injectable, computed, signal } from '@angular/core';
 import {
   dashboardDefaults, validateDashboardConfig, normalizeChartPalette,
@@ -413,6 +414,14 @@ export class StudioEditorStore {
   readonly hasUnsavedChanges = computed(() => JSON.stringify(this.config()) !== this.savedConfig());
   readonly dirty = this.hasUnsavedChanges;
 
+  detachSaved() {
+    this.activeDashboardId.set(null);
+    this.activeDashboardName.set('');
+    this.isPublished.set(false);
+    this.savedConfig.set('');
+    this.activeDescription.set('');
+  }
+
   markSaved(record: DashboardRecord): void {
     this.activeDashboardId.set(record.id);
     this.activeDashboardName.set(record.name);
@@ -514,18 +523,76 @@ export class StudioEditorStore {
 
   addQuestionWidget(widget: DashboardWidget): void {
     const id = uniqueId(widget.type, new Set(this.widgets().map(item => item.id)));
-    // Omit explicit coordinates so the renderer auto-places into free grid space at each breakpoint.
-    this.commit(current => ({ ...current, widgets: [...current.widgets, { ...widget, id }] }), id);
+    this.append({ ...widget, id });
+  }
+
+  private append(widget: DashboardWidget): DashboardWidget {
+    const source = this.config();
+    const layout = canvasLayout(source, 'base');
+    // The contract uses one-based tracks. An explicit row ends just before row + span.
+    const nextRow = (target?: DashboardBreakpoint) => source.widgets.reduce((bottom, w) => {
+      const p = { ...w.layout, ...(target ? w.layout?.responsive?.[target] : {}) };
+      return Math.max(bottom, (p.row ?? bottom) + (p.rowSpan ?? 1));
+    }, 1);
+    const row = nextRow();
+    const responsive: DashboardWidgetLayout['responsive'] = {};
+    for (const key of BREAKPOINT_KEYS) {
+      const bp = layout.breakpoints?.[key];
+      if (bp && (nextRow(key) !== row || bp.columns < 6)) {
+        responsive[key] = {column:1, row:nextRow(key), columnSpan:Math.min(bp.columns,6), rowSpan:4};
+      }
+    }
+    const next = { ...widget, layout: {
+      column: 1, row, columnSpan: Math.min(layout.columns ?? 12, 6), rowSpan: 4,
+      ...(Object.keys(responsive).length ? {responsive} : {}),
+    }};
+    this.commit(() => ({ ...source, layout, widgets: [...source.widgets, next] }), next.id);
+    return next;
   }
 
   addWidget(type: DashboardWidgetType): DashboardWidget | null {
-    if (!SUPPORTED_WIDGET_TYPES.includes(type)) {
-      return null;
-    }
-    const existing = new Set(this.config().widgets.map((widget) => widget.id));
-    const widget = createDefaultWidget(type, uniqueId(type, existing));
-    this.commit((current) => ({ ...current, widgets: [...current.widgets, widget] }), widget.id);
-    return widget;
+    if (!SUPPORTED_WIDGET_TYPES.includes(type)) return null;
+    return this.append(createDefaultWidget(type, uniqueId(type, new Set(this.widgets().map(w => w.id)))));
+  }
+
+  resizePreset(id: string, target: WidgetLayoutTarget, width: number, height: number): boolean {
+    const source = this.config();
+    const layout = canvasLayout(source, target);
+    const columns = (target === 'base' ? undefined : layout.breakpoints?.[target]?.columns) ?? layout.columns ?? 12;
+    let bottom = 1;
+    const occupied = source.widgets.filter(w => w.visible !== false).map(w => {
+      const p = { ...w.layout, ...(target === 'base' ? {} : w.layout?.responsive?.[target]) };
+      const columnSpan = Math.min(p.columnSpan ?? 1, columns);
+      const placement = { column:Math.min(p.column ?? 1, columns - columnSpan + 1),
+        row:p.row ?? bottom, columnSpan, rowSpan:p.rowSpan ?? 1 };
+      bottom = Math.max(bottom, placement.row + placement.rowSpan);
+      return { id:w.id, placement };
+    });
+    const current = occupied.find(w => w.id === id)?.placement;
+    if (!current) return false;
+    const columnSpan = Math.min(width, columns);
+    const placement = { ...current, column:Math.min(current.column,columns-columnSpan+1), columnSpan, rowSpan:height };
+    return this.applyCanvasEdit({ source, target, placement, item:{id},
+      neighbors:arrange({occupied}, id, placement, false) });
+  }
+
+  setCollection(value: string) {
+    this.commitIfChanged(current => {
+      const next = { ...current };
+      if (value.trim()) next.collection = value.trim();
+      else delete next.collection;
+      return next;
+    }, this.selectedWidgetId());
+  }
+
+  bindResult(id: string, result: DashboardWidget, sqlQuery?: string) {
+    const current = this.config();
+    const widgets = current.widgets.map(w => {
+      if (w.id !== id || w.type !== result.type) return w;
+      const binding = { ...result.binding, ...(sqlQuery ? {sqlQuery} : {}) };
+      return { ...w, ...result, id, binding } as DashboardWidget;
+    });
+    return this.commitIfChanged(() => ({ ...current, widgets }), id);
   }
 
   removeWidget(id: string): boolean {

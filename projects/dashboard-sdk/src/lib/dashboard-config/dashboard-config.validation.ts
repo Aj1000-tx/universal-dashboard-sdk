@@ -87,6 +87,7 @@ const ROOT_KEYS = new Set([
   'schemaVersion',
   'title',
   'description',
+  'collection',
   'theme',
   'layout',
   'filters',
@@ -700,7 +701,10 @@ function validateWidgetBinding(
   if (!allowed) {
     return;
   }
-  checkKnownKeys(value, allowed, path, issues);
+  checkKnownKeys(value, new Set([...allowed, 'sqlQuery']), path, issues);
+  if (hasOwn(value, 'sqlQuery') && (typeof value['sqlQuery'] !== 'string' || !value['sqlQuery'].trim() || value['sqlQuery'].length > 4000)) {
+    addIssue(issues, pointer(path, 'sqlQuery'), 'INVALID_VALUE', 'Expected SQL text up to 4000 characters.');
+  }
   for (const key of BINDING_REQUIRED_KEYS[type]) {
     if (!hasOwn(value, key)) {
       addIssue(issues, pointer(path, key), 'REQUIRED', `Missing required binding property "${key}".`);
@@ -1462,6 +1466,9 @@ function validateConfig(
     addIssue(issues, '/title', 'REQUIRED', 'Missing required property "title".');
   } else {
     checkNonEmptyString(value['title'], '/title', issues);
+  }
+  if (hasOwn(value, 'collection') && (typeof value['collection'] !== 'string' || value['collection'].length > 120)) {
+    addIssue(issues, '/collection', 'INVALID_VALUE', 'Expected a collection name up to 120 characters.');
   }
   if (hasOwn(value, 'description') && typeof value['description'] !== 'string') {
     addIssue(issues, '/description', 'INVALID_TYPE', 'Expected a description string.');

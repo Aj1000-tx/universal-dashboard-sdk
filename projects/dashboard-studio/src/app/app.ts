@@ -167,7 +167,8 @@ export class App {
   }
 
   onWidgetLayoutChange(change: WidgetLayoutChange): void {
-    this.store.updateWidgetLayout(change.widgetId, change.target, change.placement);
+    if (change.preset) this.store.resizePreset(change.widgetId, change.target, ...change.preset);
+    else this.store.updateWidgetLayout(change.widgetId, change.target, change.placement);
   }
 
   onWidgetColorChange(patch: WidgetColorPatch): void {

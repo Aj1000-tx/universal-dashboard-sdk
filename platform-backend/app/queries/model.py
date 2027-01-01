@@ -36,6 +36,7 @@ class Query(StrictModel):
     group_by: list[Name] = Field(default_factory=list, max_length=12)
     filters: list[Filter] = Field(default_factory=list, max_length=20)
     sort: list[Sort] = Field(default_factory=list, max_length=10)
+    sql_mode: bool = False
     limit: int = Field(default=100, ge=1, le=1000)
 
     @model_validator(mode="after")

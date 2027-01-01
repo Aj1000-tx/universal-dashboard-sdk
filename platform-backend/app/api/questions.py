@@ -8,6 +8,8 @@ from app.providers.source import SourceError
 from app.queries.engine import api_query, database_query
 from app.queries.model import Filter, Options, Query, Refresh, Run, Save, Sort
 from app.storage.sources import Sources
+from app.queries.preview_sql import SqlPreview, parse_sql
+from app.api.dashboards import check_private
 
 
 def question_routes(settings: Settings, sources: Sources):
@@ -33,6 +35,10 @@ def question_routes(settings: Settings, sources: Sources):
         if source is None:
             raise HTTPException(409, "Connection unavailable. Re-enter private values in Data Sources.")
         source.authorize(settings)
+        if query.sql_mode:
+            if source.kind == 'rest':
+                raise SourceError("SQL requires a database connection.")
+            query = query.model_copy(update={"limit": min(query.limit, 200)})
         if expected and (source.kind == "rest") != (expected == "rest"):
             raise SourceError("Choose a compatible source.")
         permitted = public_parameters(source) if source.kind == "rest" else {}
@@ -52,6 +58,17 @@ def question_routes(settings: Settings, sources: Sources):
         kind = {"postgresql": "PostgreSQL", "mysql": "MySQL", "mariadb": "MariaDB", "rest": "REST API"}
         return {"status": "ok", **result, "connection": f"{kind[source.kind]} / {source.name}",
                 "dataset": query.table or query.path or "REST response"}
+
+    @router.post("/sql-preview")
+    def preview(request: SqlPreview):
+        check_private(sources, request.sqlQuery)
+        query = parse_sql(request)
+        if query.columns == ["*"]:
+            fields = execute(query, False, describe=True)["fields"]
+            if not fields or len(fields) > 50:
+                raise SourceError("Select between 1 and 50 supported fields.")
+            query = query.model_copy(update={"columns": list(fields)})
+        return {**execute(query, False), "query": query}
 
     @router.post("/run")
     def run(request: Run):
@@ -88,8 +105,11 @@ def question_routes(settings: Settings, sources: Sources):
             if query.aggregates and column in query.group_by:
                 column = outputs[-1]
             sort = [Sort(column=column, direction=request.sortDirection), *sort[1:]]
+        limit = request.limit or query.limit
+        if query.sql_mode:
+            limit = min(limit, query.limit, 200)
         combined = query.model_copy(update={"filters": [*query.filters, *request.filters],
-                                            "limit": request.limit or query.limit, "sort": sort})
+                                            "limit": limit, "sort": sort})
         result = execute(combined, request.confirm_post, parameters=request.parameters)
         with sources.transaction() as db:
             name = db.execute("SELECT name FROM saved_questions WHERE id=?", (key,)).fetchone()[0]

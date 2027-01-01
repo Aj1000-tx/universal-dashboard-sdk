@@ -113,7 +113,7 @@ def execute(conn, target, fields, query: Query, local=False):
             raise SourceError("Sort by a result column.")
         expr = output[sort.column][0]
         stmt = stmt.order_by(expr.desc() if sort.direction == "desc" else expr.asc())
-    stmt = stmt.limit(query.limit)
+    stmt = stmt.limit(min(query.limit, 200) if query.sql_mode else query.limit)
     result = conn.execute(stmt)
     rows = [{name: serialize(value) for name, value in zip(output, row)} for row in result]
     return {

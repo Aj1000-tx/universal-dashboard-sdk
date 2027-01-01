@@ -13,6 +13,8 @@
   <fieldset [disabled]="busy()">
     <label>Name<input id="dashboard-name" maxlength="120" [(ngModel)]="name"></label>
     <label>Description<textarea maxlength="500" [(ngModel)]="description"></textarea></label>
+    <label>Collection<input list="collections" maxlength="120" placeholder="General" [(ngModel)]="collection"></label>
+    <datalist id="collections">@for (name of collections; track name) { <option [value]="name"></option> }</datalist>
     <button id="save-dashboard" [disabled]="!name.trim()" (click)="save()">Save</button>
     <button id="save-as" [disabled]="!name.trim()" (click)="save(true)">Save As</button>
     @if (store.isPublished()) { <p>Saving updates the published viewer. Save As creates a private copy.</p> }
@@ -21,14 +23,18 @@
     <h3>Saved dashboards</h3>
     <input type="search" placeholder="Search name or description" [(ngModel)]="search">
     @if (listError()) { <p role="alert">{{ listError() }}</p> }
-    @for (r of matches; track r.id) {
+    @for (group of groups; track group.name) {
+      <h4>{{ group.name }}</h4>
+      @for (r of group.rows; track r.id) {
       <article>
         <div><strong>{{ r.name }}</strong> @if (r.is_published) { <small>Published</small> }
           <p>{{ r.widget_count }} widgets &middot; {{ r.filter_count }} filters &middot; {{ r.updated_at | date:'medium' }}</p>
         </div>
         <button class="open-dashboard" (click)="open(r.id)">Open</button>
         <button class="duplicate" (click)="open(r.id,true)">Duplicate</button>
+        <button class="delete" (click)="remove(r)">Delete</button>
       </article>
+      }
     } @empty { <p>No matching dashboards.</p> }
   </fieldset>
 </dialog>

@@ -1,0 +1,42 @@
+<fieldset [disabled]="busy()" (input)="clear()">
+  <label>Database<select [(ngModel)]="source">
+    <option value="">Connect a database in Data Sources</option>
+    @for (s of sources; track s.id) { <option [value]="s.id" [disabled]="!s.session">{{s.name}}{{s.session?'':' (reconnect)'}}</option> }
+  </select></label>
+  <label class="toggle"><input type="checkbox" [(ngModel)]="sqlMode"> Custom SQL</label>
+  @if (!sqlMode) {
+    <label>Use Saved Metric<select #saved (change)="pick(saved.value);saved.value=''">
+      <option value="">Choose a KPI</option>
+      @for (m of metrics; track m.id) { <option [value]="m.id">{{m.label}} / {{m.dataset}}</option> }
+    </select></label>
+  }
+  <label>Label<input [(ngModel)]="label" maxlength="100"></label>
+  <label>Schema<input [(ngModel)]="schema"></label>
+  @if (sqlMode) {
+    <label>Read-only SQL<textarea rows="5" maxlength="4000" [(ngModel)]="sql"
+      placeholder="SELECT district, SUM(sales) FROM district_sales GROUP BY district"></textarea></label>
+    <small>One table, optional WITH, WHERE, GROUP BY, ORDER BY and LIMIT. Up to 200 rows. No semicolons. SQL is included in dashboard exports. Keep secrets out.</small>
+  } @else {
+    <label>Dataset (table)<input [(ngModel)]="dataset"></label>
+    <label>Field<input [(ngModel)]="field" placeholder="* for all records"></label>
+    <label>Aggregation<select [(ngModel)]="aggregation">
+      @for (fn of ['count','sum','avg','min','max']; track fn) {<option [value]="fn">{{fn}}</option>}
+    </select></label>
+    <label>Group by<input [(ngModel)]="dimension" placeholder="Optional for totals"></label>
+  }
+  <div class="actions">
+    <button type="button" [disabled]="!source" (click)="preview()">Run Preview</button>
+    @if(!sqlMode){<button type="button" [disabled]="!source || !label.trim()" (click)="saveMetric()">Save as Metric</button>}
+  </div>
+  @if(result; as data){
+    <small>{{data.rows.length}} {{data.rows.length === 1 ? 'row' : 'rows'}}</small>
+    <div class="preview"><table>
+      <thead><tr>@for (c of data.columns;track c.name){<th>{{c.name}}</th>}</tr></thead>
+      <tbody>@for (row of data.rows;track $index){<tr>@for(c of data.columns;track c.name){<td>{{row[c.name]}}</td>}</tr>}</tbody>
+    </table></div>
+    @if(supported){<button type="button" class="primary" [disabled]="!label.trim()" (click)="apply()">Save question and apply</button>}
+    @else {<small>Apply results to KPI, category charts or tables.</small>}
+  }
+</fieldset>
+@if(busy()){<small>Working...</small>}
+<p role="status">{{message()}}</p>

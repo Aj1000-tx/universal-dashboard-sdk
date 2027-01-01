@@ -1,3 +1,4 @@
+import { MetricPanel } from '../questions/metric-panel';
 import { ResultControls, type Ranking } from '../questions/result-controls';
 import { questionId } from '../questions/visualization';
 import { presets } from '../preview/government';
@@ -34,7 +35,7 @@ export interface WidgetPropertyPatch {
 @Component({
   selector: 'studio-inspector-panel',
   standalone: true,
-  imports: [ResultControls, AppearancePanelComponent, WidgetLayoutEditorComponent, WidgetColorEditorComponent],
+  imports: [MetricPanel, ResultControls, AppearancePanelComponent, WidgetLayoutEditorComponent, WidgetColorEditorComponent],
   templateUrl: './inspector-panel.component.html',
   styleUrl: './inspector-panel.component.css',
 })

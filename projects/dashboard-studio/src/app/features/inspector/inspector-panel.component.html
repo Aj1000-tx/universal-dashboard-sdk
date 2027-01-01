@@ -17,6 +17,15 @@
   }
   <p>{{source() || 'Select a widget to inspect its source.'}}</p>
   <button (click)="questions.emit()">Browse saved questions</button>
+  @if(selectedWidget(); as current){
+    @for (selected of [current];track selected.id) {
+      @defer (on interaction) {
+        <studio-metric-panel [widget]="selected" />
+      } @placeholder {
+        <button type="button">Metrics &amp; Custom SQL</button>
+      }
+    }
+  }
   <section class="section">
     <h3 class="section-title">Dashboard</h3>
     <label class="field">

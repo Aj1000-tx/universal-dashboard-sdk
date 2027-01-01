@@ -7,6 +7,7 @@ import {
 } from '../../state/studio-editor.store';
 
 export interface WidgetLayoutChange {
+  readonly preset?: readonly [number, number];
   readonly widgetId: string;
   readonly target: WidgetLayoutTarget;
   readonly placement: WidgetLayoutPatch | null;
@@ -31,6 +32,8 @@ export class WidgetLayoutEditorComponent {
   readonly widget = input.required<DashboardWidget>();
   readonly layoutChange = output<WidgetLayoutChange>();
 
+  readonly sizes = { Small: [3,3], Base: [4,4], Medium: [6,4], Large: [12,6] } as const;
+  readonly names = Object.keys(this.sizes) as (keyof typeof this.sizes)[];
   readonly fields = FIELDS;
   readonly breakpointKeys = BREAKPOINT_KEYS;
   readonly target = signal<WidgetLayoutTarget>('base');
@@ -79,6 +82,11 @@ export class WidgetLayoutEditorComponent {
       const parsed = Number(trimmed);
       if (!Number.isSafeInteger(parsed) || parsed <= 0) {
         this.error.set('Layout values must be positive whole numbers (or blank for auto).');
+        return;
+      }
+      if (this.target() === 'base' && (field === 'columnSpan' || field === 'rowSpan') &&
+          (this.activePlacement()[field] ?? 0) >= 3 && parsed < 3) {
+        this.error.set('Keep a minimum of 3 columns and 3 rows for this card.');
         return;
       }
       value = parsed;
